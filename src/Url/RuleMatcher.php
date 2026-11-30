@@ -188,7 +188,8 @@ final class RuleMatcher {
 					// The character before the match must not be a digit, so a
 					// suffix id never matches the tail of a longer number.
 					$char_before = $path_len > $suffix_len ? $path[ $path_len - $suffix_len - 1 ] : '';
-					if ( ctype_digit( $char_before ) ) {
+					// Plain range check, not ctype_digit(): ctype is an optional extension.
+					if ( '' !== $char_before && $char_before >= '0' && $char_before <= '9' ) {
 						continue;
 					}
 

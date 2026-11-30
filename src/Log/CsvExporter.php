@@ -47,7 +47,7 @@ final class CsvExporter {
 	 * @return void
 	 */
 	public function write( $stream, iterable $rows ): void {
-		fputcsv( $stream, self::COLUMNS );
+		fputcsv( $stream, self::COLUMNS, ',', '"', '\\' );
 
 		foreach ( $rows as $row ) {
 			$line = array();
@@ -56,7 +56,7 @@ final class CsvExporter {
 				$line[] = self::neutralize( (string) ( $row[ $key ] ?? '' ) );
 			}
 
-			fputcsv( $stream, $line );
+			fputcsv( $stream, $line, ',', '"', '\\' );
 		}
 	}
 

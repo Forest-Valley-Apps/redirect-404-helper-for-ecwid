@@ -31,7 +31,7 @@ deleted product from a mistyped link.
 = What it does (free) =
 
 * **Ecwid-aware 404 logging.** Every 404 is captured server-side and classified —
-  WordPress page, Ecwid product, Ecwid category, or store sub-route — with hit
+  WordPress page, Ecwid product, or Ecwid category — with hit
   counts, last referrer, and last-seen time.
 * **"Deleted vs. typo" catalog verdicts.** For Ecwid product/category 404s, the
   plugin checks the live Ecwid catalog and tells you whether the item is live
@@ -58,7 +58,7 @@ storefront 404s and is honest about which layer fixes each one.
 The line is **layer and scale.** The free plugin finds and classifies 404s on both
 URL layers and is genuinely complete for hand-fixing a small store at the WordPress
 layer — real 301s, one at a time. When a job needs the layer a WordPress plugin
-fundamentally cannot reach — storefront-layer redirects for Ecwid sub-routes — or
+fundamentally cannot reach — storefront-layer redirects inside the embedded store — or
 needs scale (migration imports, bulk URL mapping, automatic deleted-product
 redirects), the plugin points you to its paid companion, the **Redirect & 404
 Manager** app, which runs inside your Ecwid admin. The prompts are dismissible and
@@ -170,7 +170,7 @@ store.
 = 1.0.0 =
 * Initial public release.
 * Ecwid-aware 404 logging and classification (WordPress page / Ecwid product /
-  Ecwid category / store sub-route).
+  Ecwid category).
 * "Deleted vs. typo" catalog verdicts against the live Ecwid catalog.
 * False-404 slug-collision warner.
 * Manual WordPress-layer 301 redirects with hit tracking.

@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace ForestValley\RedirectHelper\Log;
 
+use ForestValley\RedirectHelper\Support\Text;
 use ForestValley\RedirectHelper\Url\UrlClassifier;
 
 defined( 'ABSPATH' ) || exit;
@@ -555,10 +556,6 @@ final class NotFoundLog {
 	 * @return string
 	 */
 	private function clamp( string $value ): string {
-		if ( mb_strlen( $value ) <= self::MAX_FIELD ) {
-			return $value;
-		}
-
-		return (string) mb_substr( $value, 0, self::MAX_FIELD );
+		return Text::truncate( $value, self::MAX_FIELD );
 	}
 }

@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace ForestValley\RedirectHelper\Api;
 
+use ForestValley\RedirectHelper\Support\Text;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -431,11 +433,7 @@ final class BackendClient {
 	 * @return string
 	 */
 	private function clamp_field( string $value ): string {
-		if ( mb_strlen( $value ) <= self::MAX_REPORT_FIELD ) {
-			return $value;
-		}
-
-		return (string) mb_substr( $value, 0, self::MAX_REPORT_FIELD );
+		return Text::truncate( $value, self::MAX_REPORT_FIELD );
 	}
 
 	/**
