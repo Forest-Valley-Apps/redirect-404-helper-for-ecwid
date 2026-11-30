@@ -497,9 +497,12 @@ final class RedirectStore {
 		}
 
 		if ( '/' === substr( $destination, 0, 1 ) ) {
-			// A protocol-relative '//host/…' is NOT a site path — external
-			// destinations must be explicit absolute http(s) URLs.
-			return '/' !== substr( $destination, 1, 1 );
+			// A protocol-relative '//host/…' (or '/\host/…', which browsers
+			// read the same way) is NOT a site path — external destinations
+			// must be explicit absolute http(s) URLs. The redirector refuses
+			// both at runtime, so saving one would create a dead rule.
+			$second = substr( $destination, 1, 1 );
+			return '/' !== $second && '\\' !== $second;
 		}
 
 		// The host must be a fixed literal followed by `/`, `?`, `#` or the end.

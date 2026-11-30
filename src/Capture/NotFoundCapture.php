@@ -34,8 +34,9 @@ defined( 'ABSPATH' ) || exit;
  * and the matcher always talk about the same string.
  *
  * Ecwid-classified 404s are additionally reported to the hosted backend, but
- * only while the merchant is connected — clicking Connect is the explicit
- * opt-in to the hosted service, whose dashboard these reports feed. Reports
+ * only while the merchant is connected (clicking Connect is the explicit
+ * opt-in) and the paid app is installed — the app's dashboard is what these
+ * reports feed, so without it nothing is sent. Reports
  * carry the store id discovered live from the Ecwid plugin (the same id the
  * verdict feature resolves), not the Connect-time snapshot, so re-pointing
  * the Ecwid plugin never reports the new store's 404s against the old one.
@@ -135,8 +136,18 @@ final class NotFoundCapture {
 			return;
 		}
 
+		// Only while the paid app is installed: the report feeds the app's
+		// dashboard and serves no purpose without it. Cache-only check (the
+		// hourly cron warms it); unknown counts as not installed. Only the
+		// authoritative app-status flag counts: AppInstallStatus's `tracked`
+		// fallback means "installed at some point" and would keep reporting
+		// for a store that has since uninstalled the app.
+		$client = BackendClient::for_store( $discovery->store_id() );
+		if ( true !== $client->peek_app_installed() ) {
+			return;
+		}
+
 		// Fire-and-forget (non-blocking, 1s timeout) — never delays the render.
-		BackendClient::for_store( $discovery->store_id() )
-			->report_404( $path, '' !== $referrer ? $referrer : null );
+		$client->report_404( $path, '' !== $referrer ? $referrer : null );
 	}
 }

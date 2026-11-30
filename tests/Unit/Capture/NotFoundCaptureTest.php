@@ -30,6 +30,13 @@ final class NotFoundCaptureTest extends WpdbTestCase {
 	 */
 	private array $options = array();
 
+	/**
+	 * Transients served to get_transient(), keyed by name.
+	 *
+	 * @var array<string,mixed>
+	 */
+	private array $transients = array();
+
 	protected function setUp(): void {
 		parent::setUp();
 
@@ -62,6 +69,12 @@ final class NotFoundCaptureTest extends WpdbTestCase {
 				return $this->options[ $name ] ?? $default_value;
 			}
 		);
+		$this->transients = array();
+		Functions\when( 'get_transient' )->alias(
+			function ( $key ) {
+				return $this->transients[ $key ] ?? false;
+			}
+		);
 	}
 
 	protected function tearDown(): void {
@@ -83,6 +96,8 @@ final class NotFoundCaptureTest extends WpdbTestCase {
 			'store_id'  => self::STORE_ID,
 		);
 		$this->options['ecwid_store_id']    = (string) $live_store_id;
+		// The paid app is installed (cached app-status): reports are allowed.
+		$this->transients[ 'fvrh404_app_status_' . $live_store_id ] = array( 'installed' => true );
 	}
 
 	public function test_register_adds_late_template_redirect_hook(): void {
@@ -243,5 +258,39 @@ final class NotFoundCaptureTest extends WpdbTestCase {
 		( new NotFoundCapture() )->maybe_record();
 
 		$this->assertCount( 0, $this->prepared );
+	}
+
+	/**
+	 * App states in which nothing may be reported, even while connected.
+	 *
+	 * @return array<string,array{0:mixed}>
+	 */
+	public function provide_app_not_installed(): array {
+		return array(
+			'app not installed'   => array( array( 'installed' => false ) ),
+			'app status unknown'  => array( false ),
+		);
+	}
+
+	/**
+	 * @dataProvider provide_app_not_installed
+	 *
+	 * @param mixed $cached The cached app-status transient (false = missing).
+	 */
+	public function test_connected_404_is_not_reported_unless_the_app_is_installed( $cached ): void {
+		Functions\when( 'is_404' )->justReturn( true );
+		$_SERVER['REQUEST_URI'] = '/store/old-shirt-p123';
+		$this->connect();
+		$this->transients[ 'fvrh404_app_status_' . self::STORE_ID ] = $cached;
+		// A stale "installed at some point" proxy must not count as installed.
+		$this->transients[ 'fvrh404_deleted_' . self::STORE_ID ] = array( 'tracked' => true );
+
+		Functions\expect( 'wp_remote_post' )->never();
+
+		( new NotFoundCapture() )->maybe_record();
+
+		// Still logged locally.
+		$args = $this->prepared[0]['args'];
+		$this->assertSame( '/store/old-shirt-p123', $args[1] );
 	}
 }

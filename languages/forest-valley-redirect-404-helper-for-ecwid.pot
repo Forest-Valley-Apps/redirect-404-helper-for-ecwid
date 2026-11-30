@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-30T20:58:16+00:00\n"
+"POT-Creation-Date: 2026-11-30T22:22:44+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: GNU xgettext (WordPress keywords) via scripts/make-pot.sh\n"
 "X-Domain: forest-valley-redirect-404-helper-for-ecwid\n"
@@ -153,17 +153,17 @@ msgid "No item with this id is on record — most likely a mistyped or fabricate
 msgstr ""
 
 #: src/Admin/LogListTable.php:462
-msgid "Not in your Ecwid catalog. Install the Redirect & 404 Manager app to tell deleted items apart from mistyped links."
+msgid "Not in your Ecwid catalog. Install the Redirect & 404 Manager app (paid) to tell deleted items apart from mistyped links."
 msgstr ""
 
 #: src/Admin/LogPage.php:123 src/Admin/LogPage.php:208
-#: src/Admin/RedirectsPage.php:213 src/Admin/RedirectsPage.php:299
+#: src/Admin/RedirectsPage.php:225 src/Admin/RedirectsPage.php:311
 #: src/Admin/SettingsPage.php:229 src/Collision/CollisionNotice.php:138
 #: src/Upsell/UpgradeCta.php:106
 msgid "You do not have permission to do this."
 msgstr ""
 
-#: src/Admin/LogPage.php:236 src/Admin/RedirectsPage.php:235
+#: src/Admin/LogPage.php:236 src/Admin/RedirectsPage.php:247
 #: src/Admin/SettingsPage.php:103 src/Admin/UpgradePage.php:88
 msgid "You do not have permission to access this page."
 msgstr ""
@@ -293,7 +293,7 @@ msgid "Redirect & 404"
 msgstr ""
 
 #: src/Admin/Menu.php:125 src/Admin/Menu.php:126
-#: src/Admin/RedirectsPage.php:239
+#: src/Admin/RedirectsPage.php:251
 msgid "Redirects"
 msgstr ""
 
@@ -313,7 +313,7 @@ msgstr ""
 msgid "Source"
 msgstr ""
 
-#: src/Admin/RedirectListTable.php:65 src/Admin/RedirectsPage.php:375
+#: src/Admin/RedirectListTable.php:65 src/Admin/RedirectsPage.php:389
 msgid "Destination"
 msgstr ""
 
@@ -341,75 +341,75 @@ msgstr ""
 msgid "Disabled"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:276
+#: src/Admin/RedirectsPage.php:288
 msgid "Migrating a store, or fixing many URLs at once?"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:277
+#: src/Admin/RedirectsPage.php:289
 msgid "These redirects are added one at a time, by hand. The Redirect & 404 Manager app maps old URLs to new ones in bulk and imports a migration map from Shopify, WooCommerce, or BigCommerce — the same work, without the per-URL effort."
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:280
+#: src/Admin/RedirectsPage.php:292
 msgid "Bulk-map URLs in the app"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:284
+#: src/Admin/RedirectsPage.php:296
 msgid "Import a migration"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:345
+#: src/Admin/RedirectsPage.php:357
 msgid "These are WordPress-site redirects."
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:346
-msgid "Redirects inside your Ecwid storefront happen in the visitor's browser and never reach WordPress — manage those in the Redirect & 404 Manager app."
+#: src/Admin/RedirectsPage.php:358
+msgid "Redirects inside your Ecwid storefront happen in the visitor's browser and never reach WordPress — manage those in the Redirect & 404 Manager app (paid)."
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:348 src/Admin/UpgradePage.php:151
-msgid "Open storefront redirects"
+#: src/Admin/RedirectsPage.php:360
+msgid "Open storefront redirects (paid app)"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:363 src/Admin/RedirectsPage.php:382
+#: src/Admin/RedirectsPage.php:377 src/Admin/RedirectsPage.php:396
 msgid "Add redirect"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:370
+#: src/Admin/RedirectsPage.php:384
 msgid "Source path"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:372
+#: src/Admin/RedirectsPage.php:386
 msgid "Wildcards: /old-blog/* forwards the matched part to a /new-blog/* destination; *-p123 matches any path ending in -p123."
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:377
+#: src/Admin/RedirectsPage.php:391
 msgid "A path on this site (/new-page) or a full URL (https://example.com/new-page)."
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:421
+#: src/Admin/RedirectsPage.php:435
 msgid "Redirect created. It will serve on the next request for the source URL."
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:423
+#: src/Admin/RedirectsPage.php:437
 msgid "The source must be a path on this site, like /old-page or /old-section/*."
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:425
+#: src/Admin/RedirectsPage.php:439
 msgid "The destination must be a path (/new-page) or a full http(s) URL, and must differ from the source."
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:427
+#: src/Admin/RedirectsPage.php:441
 msgid "A redirect for this source already exists."
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:429
+#: src/Admin/RedirectsPage.php:443
 msgid "Redirect deleted."
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:431
+#: src/Admin/RedirectsPage.php:445
 msgid "Redirect enabled."
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:433
+#: src/Admin/RedirectsPage.php:447
 msgid "Redirect disabled."
 msgstr ""
 
@@ -470,15 +470,15 @@ msgid "Last verified"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:313
-msgid "Your store is connected. Your Ecwid 404s and WordPress redirect hits are sent to the Redirect & 404 Manager dashboard. Use Refresh to re-verify the connection, or Disconnect to stop sending data."
+msgid "Your store is connected. While the paid Redirect & 404 Manager app is installed, your Ecwid 404s and WordPress redirect hits are sent to its dashboard. Use Refresh to re-verify the connection, or Disconnect to stop sending data."
 msgstr ""
 
 #: src/Admin/SettingsPage.php:315
-msgid "Open the dashboard"
+msgid "Open the dashboard (paid app)"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:321
-msgid "Your Ecwid store was detected. Connecting is optional: 404 logging, redirects, and CSV export work without it. It turns on catalog verdicts and the Redirect & 404 Manager dashboard."
+msgid "Your Ecwid store was detected. Connecting is optional: 404 logging, redirects, and CSV export work without it. It turns on catalog checks and, if you use the paid Redirect & 404 Manager app, its dashboard."
 msgstr ""
 
 #: src/Admin/SettingsPage.php:327
@@ -486,7 +486,7 @@ msgid "Clicking Connect sends data to two external services. Nothing is sent bef
 msgstr ""
 
 #: src/Admin/SettingsPage.php:328
-msgid "The Redirect & 404 Manager service by Forest Valley receives your store ID, the path and referrer of 404s on Ecwid store URLs, and the source path of your WordPress redirects when they fire."
+msgid "The Redirect & 404 Manager service by Forest Valley receives your store ID for the connection, catalog, and app-status checks. Only while the paid app is installed, it also receives the path and referrer of 404s on Ecwid store URLs and the source path of your WordPress redirects when they fire."
 msgstr ""
 
 #: src/Admin/SettingsPage.php:330
@@ -558,7 +558,7 @@ msgid "This free plugin finds, classifies, and lets you hand-fix 404s at the Wor
 msgstr ""
 
 #: src/Admin/UpgradePage.php:109
-msgid "Connect your Ecwid store (Settings) to deep-link straight into these screens. Until then the buttons open the app listing."
+msgid "When the app is installed and your store is connected (Settings), these buttons open the matching screen. Otherwise they open the app's listing."
 msgstr ""
 
 #: src/Admin/UpgradePage.php:131
@@ -605,6 +605,10 @@ msgstr ""
 msgid "Catch 404s inside the embedded Ecwid storefront — the product/category sub-routes that happen in the browser and never reach WordPress, so WordPress-layer redirects cannot touch them."
 msgstr ""
 
+#: src/Admin/UpgradePage.php:151
+msgid "Open storefront redirects"
+msgstr ""
+
 #: src/Collision/CollisionNotice.php:107
 msgid "Forest Valley Redirect & 404 Helper for Ecwid:"
 msgstr ""
@@ -630,7 +634,7 @@ msgid "Open in Redirect & 404 Manager"
 msgstr ""
 
 #: src/Upsell/AppButton.php:94
-msgid "Get the Redirect & 404 Manager app"
+msgid "Get the Redirect & 404 Manager app (paid)"
 msgstr ""
 
 #: src/Upsell/UpgradeCta.php:145

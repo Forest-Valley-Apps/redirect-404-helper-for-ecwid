@@ -32,9 +32,9 @@ them against your live Ecwid catalog, and lets you fix any logged URL with a rea
 * **Ecwid-aware 404 logging.** Every 404 that WordPress serves is recorded on your
   own site and classified — WordPress page, Ecwid product, or Ecwid category — with
   hit counts, last referrer, and last-seen time.
-* **Manual 301 redirects.** Create real 301s for any logged URL (or any path you
-  type), with wildcards and hit counts, served before WordPress takes its own
-  "did you mean" guess.
+* **Manual 301 redirects.** Create real 301s for any logged URL, or any other path
+  that returns a 404, with wildcards and hit counts, served before WordPress takes
+  its own "did you mean" guess. Pages that exist are never redirected.
 * **False-404 collision warner.** Warns when a WordPress page slug looks like an
   Ecwid product or category URL, which produces confusing "false 404s".
 * **CSV export.** Download the 404 log for offline analysis.
@@ -61,8 +61,10 @@ handles those in-store 404s.
 The free plugin is complete for logging 404s and fixing them by hand with 301s, one
 at a time. The paid **Redirect & 404 Manager** app adds in-store (storefront)
 redirects, bulk URL mapping, migration imports, and automatic redirects for deleted
-products. The plugin links to the app from its own screens only; the upgrade
-banners can be dismissed and stay dismissed. The plugin never changes your store.
+products. The plugin links to the app from its own screens only. The larger
+upgrade boxes can be dismissed and stay dismissed; small links to the app stay in
+the page header, on Ecwid rows of the log, and on the Redirects screen. The plugin
+never changes your store.
 
 = Not affiliated with Ecwid =
 
@@ -115,9 +117,10 @@ before that show as "Never existed".
 
 = A redirect I created isn't firing. =
 
-Confirm it is enabled, check that the source path matches exactly what the browser
-requests (compare with the path in the 404 Log), and purge any page cache that may
-be serving a stale 404. If the destination itself redirects again, point the
+Redirects only fire for URLs that would otherwise return a 404; a page that exists
+is never redirected. Confirm the redirect is enabled, check that the source path
+matches exactly what the browser requests (compare with the path in the 404 Log),
+and purge any page cache that may be serving a stale 404. If the destination itself redirects again, point the
 source directly at the final URL.
 
 = Does the plugin track me or send data anywhere? =
@@ -137,11 +140,11 @@ while you are not connected. No analytics or visitor tracking is performed.
 **1. The Redirect & 404 Manager service** (https://redirect-manager-prod.up.railway.app),
 operated by Forest Valley, the companion service of the paid Redirect & 404 Manager app.
 
-* **Store 404 reports** — when a visitor gets a 404 on an Ecwid product or category
-  URL: your public Ecwid store ID, the requested path, and its referrer.
-  WordPress-page 404s are never sent.
-* **Redirect hit reports** — when one of your WordPress redirects fires: your store ID
-  and the source path of that redirect.
+* **Store 404 reports** — only while the paid app is installed, when a visitor gets
+  a 404 on an Ecwid product or category URL: your public Ecwid store ID, the
+  requested path, and its referrer. WordPress-page 404s are never sent.
+* **Redirect hit reports** — only while the paid app is installed, when one of your
+  WordPress redirects fires: your store ID and the source path of that redirect.
 * **Connection check** — when you click Connect or Refresh: your store ID (the service
   returns your store's redirect settings).
 * **Deletion history** — during catalog checks (the "Check catalog" button or the
@@ -149,8 +152,9 @@ operated by Forest Valley, the companion service of the paid Redirect & 404 Mana
 * **App status** — in the hourly background task: your store ID, to check whether
   the paid app is installed (so the plugin's links open the app instead of its
   App Market listing).
-* **Why** — the reports feed your store's Redirect & 404 Manager dashboard, and the
-  deletion history powers the "Deleted" / "Never existed" labels.
+* **Why** — the reports feed your store's Redirect & 404 Manager dashboard (so
+  without the app, none are sent), and the deletion history powers the
+  "Deleted" / "Never existed" labels.
 * Service: https://apps.fv.dev/redirect-404-manager/ — Terms of service:
   https://apps.fv.dev/terms/ — Privacy policy: https://apps.fv.dev/privacy/
 

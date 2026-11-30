@@ -35,9 +35,10 @@ defined( 'ABSPATH' ) || exit;
  *     the merchant clicking "Check catalog" — gated on the same connection by
  *     the checker factory.
  *
- * Scheduled on activation; {@see self::ensure_scheduled()} re-schedules from
- * admin requests because plugin *updates* do not fire the activation hook
- * (same reasoning as `Schema::maybe_migrate()`). Cleared on deactivation.
+ * Scheduled on activation; {@see self::ensure_scheduled()} re-schedules on
+ * every request (a cheap check of the autoloaded cron array) because plugin
+ * *updates* do not fire the activation hook (same reasoning as
+ * `Schema::maybe_migrate()`). Cleared on deactivation.
  */
 final class Tasks {
 

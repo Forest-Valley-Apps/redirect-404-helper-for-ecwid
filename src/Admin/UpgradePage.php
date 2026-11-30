@@ -106,7 +106,7 @@ final class UpgradePage {
 
 		if ( ! $this->deep_link()->can_deep_link() ) {
 			echo '<p class="fvrh404-upgrade__note">'
-				. esc_html__( 'Connect your Ecwid store (Settings) to deep-link straight into these screens. Until then the buttons open the app listing.', 'forest-valley-redirect-404-helper-for-ecwid' )
+				. esc_html__( 'When the app is installed and your store is connected (Settings), these buttons open the matching screen. Otherwise they open the app\'s listing.', 'forest-valley-redirect-404-helper-for-ecwid' )
 				. '</p>';
 		}
 

@@ -91,7 +91,7 @@ final class AppButton {
 
 		$label = $deep_link->can_deep_link()
 			? __( 'Open in Redirect & 404 Manager', 'forest-valley-redirect-404-helper-for-ecwid' )
-			: __( 'Get the Redirect & 404 Manager app', 'forest-valley-redirect-404-helper-for-ecwid' );
+			: __( 'Get the Redirect & 404 Manager app (paid)', 'forest-valley-redirect-404-helper-for-ecwid' );
 
 		// The logo is decorative (the adjacent label names the destination), so its
 		// alt is empty; the ↗ marks a link that opens the app in a new tab.

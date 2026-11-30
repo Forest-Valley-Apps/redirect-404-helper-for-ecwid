@@ -33,6 +33,13 @@ final class RedirectorTest extends WpdbTestCase {
 	 */
 	private array $options = array();
 
+	/**
+	 * Transients served to get_transient(), keyed by name.
+	 *
+	 * @var array<string,mixed>
+	 */
+	private array $transients = array();
+
 	protected function setUp(): void {
 		parent::setUp();
 
@@ -55,6 +62,27 @@ final class RedirectorTest extends WpdbTestCase {
 			}
 		);
 		Functions\when( 'home_url' )->justReturn( 'https://shop.test' );
+		$this->transients = array();
+		Functions\when( 'get_transient' )->alias(
+			function ( $key ) {
+				return $this->transients[ $key ] ?? false;
+			}
+		);
+		// Mirrors core: multibyte is percent-encoded, then every character
+		// outside the allowed set is stripped.
+		Functions\when( 'wp_sanitize_redirect' )->alias(
+			static function ( $location ) {
+				$location = (string) preg_replace_callback(
+					'/[\x80-\xFF]+/',
+					static function ( $m ) {
+						return rawurlencode( $m[0] );
+					},
+					(string) $location
+				);
+
+				return (string) preg_replace( '|[^a-z0-9-~+_.?#=&;,/:%!*\[\]()@]|i', '', $location );
+			}
+		);
 	}
 
 	/**
@@ -69,6 +97,8 @@ final class RedirectorTest extends WpdbTestCase {
 			'store_id'  => $store_id,
 		);
 		$this->options['ecwid_store_id']    = (string) $store_id;
+		// The paid app is installed (cached app-status): hit reports are allowed.
+		$this->transients[ 'fvrh404_app_status_' . $store_id ] = array( 'installed' => true );
 
 		// BackendClient::for_store() resolves the base URL via this filter, then
 		// serializes the body; make both deterministic for the URL/body asserts.
@@ -503,5 +533,86 @@ final class RedirectorTest extends WpdbTestCase {
 		} catch ( RuntimeException $e ) {
 			$this->assertSame( 'terminated', $e->getMessage() );
 		}
+	}
+
+	public function test_served_301_does_not_report_a_hit_without_the_app(): void {
+		Functions\when( 'is_404' )->justReturn( true );
+		$_SERVER['REQUEST_URI'] = '/old-page';
+		$this->connect();
+		$this->transients[ 'fvrh404_app_status_' . self::STORE_ID ] = array( 'installed' => false );
+
+		$this->with_rules(
+			array(
+				array(
+					'source'      => '/old-page',
+					'destination' => '/new-page',
+					'is_wildcard' => '0',
+				),
+			)
+		);
+
+		// The 301 still serves; only the report is withheld.
+		Functions\expect( 'wp_remote_post' )->never();
+		Functions\expect( 'wp_redirect' )
+			->once()
+			->with( '/new-page', 301, 'Forest Valley Redirect & 404 Helper for Ecwid' );
+
+		try {
+			$this->redirector()->maybe_redirect();
+			$this->fail( 'A served redirect must terminate the request.' );
+		} catch ( RuntimeException $e ) {
+			$this->assertSame( 'terminated', $e->getMessage() );
+		}
+	}
+
+	/**
+	 * Visitor-built paths that would leave the site once served.
+	 *
+	 * @return array<string,array{0:string,1:string,2:string}>
+	 */
+	public function provide_off_site_requests(): array {
+		return array(
+			'backslash in the mount prefix' => array( '/%5C/evil.com/old-category/x', '/old-category/*', '/new-category/*' ),
+			'stripped char in the mount prefix' => array( '/%24/evil.com/old-category/x', '/old-category/*', '/new-category/*' ),
+			'backslash in the wildcard suffix' => array( '/old/%5C/evil.com', '/old/*', '/*' ),
+		);
+	}
+
+	/**
+	 * @dataProvider provide_off_site_requests
+	 *
+	 * @param string $request     REQUEST_URI.
+	 * @param string $source      Wildcard rule source.
+	 * @param string $destination Wildcard rule destination.
+	 */
+	public function test_visitor_text_cannot_turn_a_site_path_into_another_host( string $request, string $source, string $destination ): void {
+		Functions\when( 'is_404' )->justReturn( true );
+		$_SERVER['REQUEST_URI'] = $request;
+
+		$this->with_rules(
+			array(
+				array(
+					'source'      => $source,
+					'destination' => $destination,
+					'is_wildcard' => '1',
+				),
+			)
+		);
+
+		Functions\expect( 'wp_redirect' )->never();
+
+		$this->redirector()->maybe_redirect();
+
+		$this->assertCount( 0, $this->prepared );
+	}
+
+	public function test_stays_on_site(): void {
+		$this->assertTrue( Redirector::stays_on_site( '/shop/new-category/x' ) );
+		$this->assertTrue( Redirector::stays_on_site( 'https://example.com/cat/x' ) );
+		$this->assertTrue( Redirector::stays_on_site( '/a/%5C/b' ) );
+		$this->assertFalse( Redirector::stays_on_site( '//evil.com/x' ) );
+		$this->assertFalse( Redirector::stays_on_site( '/\\evil.com/x' ) );
+		$this->assertFalse( Redirector::stays_on_site( '/$/evil.com/x' ) );
+		$this->assertFalse( Redirector::stays_on_site( '/|/evil.com/x://y' ) );
 	}
 }

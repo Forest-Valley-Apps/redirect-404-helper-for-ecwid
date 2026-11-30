@@ -36,9 +36,10 @@ defined( 'ABSPATH' ) || exit;
  * server as distinct requests; that is the storefront-JS layer, i.e. the
  * hosted app's territory.
  *
- * When the merchant is connected, a served 301 also reports a fire-and-forget
- * WP-layer hit to the hosted dashboard ({@see self::report_hit()}) — best-effort,
- * never on the critical path, and a silent no-op while disconnected.
+ * When the merchant is connected and the paid app is installed, a served 301
+ * also reports a fire-and-forget WP-layer hit to the hosted dashboard
+ * ({@see self::report_hit()}) — best-effort, never on the critical path, and a
+ * silent no-op otherwise.
  */
 final class Redirector {
 
@@ -137,8 +138,20 @@ final class Redirector {
 		// wildcard — unreachable from a server request (which never carries a
 		// fragment), but guarded so a Location header can never start with `#!`.
 		$base_path = (string) ( $match['base_path'] ?? '' );
-		if ( '/' === substr( $base_path, 0, 1 ) && '/' === substr( $destination, 0, 1 ) && false === strpos( $destination, '://' ) ) {
+		// A destination starting with `/` is always site-relative (saved
+		// absolute URLs start with their scheme); a `://` later in it is text.
+		if ( '/' === substr( $base_path, 0, 1 ) && '/' === substr( $destination, 0, 1 ) ) {
 			$destination = $base_path . $destination;
+		}
+
+		// Both the re-prepended base_path and a wildcard's `*` suffix come from
+		// the visitor's URL. A decoded `%5C` (or another character
+		// wp_sanitize_redirect() strips) can turn a site-relative destination
+		// into `/\/evil.com` or `/$/evil.com`, which leaves the browser at
+		// `//evil.com`: another host. Refuse anything that would no longer be a
+		// path on this site.
+		if ( ! self::stays_on_site( $destination ) ) {
+			return;
 		}
 
 		// Runtime loop backstop ({@see RedirectStore::add()} rejects loops at
@@ -163,13 +176,14 @@ final class Redirector {
 
 	/**
 	 * Report a served WP-layer 301 hit to the hosted dashboard, but only while
-	 * the merchant is connected — clicking Connect is the explicit opt-in.
+	 * the merchant is connected (clicking Connect is the explicit opt-in) and
+	 * the paid app is installed.
 	 *
 	 * Strictly best-effort and never on the critical path: the report is
 	 * fire-and-forget (non-blocking, short timeout in {@see BackendClient}), and
 	 * it runs only after the rule has matched on a 404 render — never on a normal
-	 * request. A disconnected store, or one with no discoverable Ecwid store id,
-	 * is a silent no-op. Mirrors the capture-side reporting in
+	 * request. A disconnected store, one without the app, or one with no
+	 * discoverable Ecwid store id is a silent no-op. Mirrors the capture-side reporting in
 	 * {@see \ForestValley\RedirectHelper\Capture\NotFoundCapture}.
 	 *
 	 * @param string $source_path The rule source that matched (the hit path).
@@ -187,7 +201,41 @@ final class Redirector {
 			return;
 		}
 
-		BackendClient::for_store( $discovery->store_id() )->report_hit( $source_path );
+		// Only while the paid app is installed (cache-only; unknown = no), as
+		// for 404 reports: the hit count is shown in the app's dashboard.
+		// Authoritative flag only, not AppInstallStatus's `tracked` fallback
+		// ("installed at some point").
+		$client = BackendClient::for_store( $discovery->store_id() );
+		if ( true !== $client->peek_app_installed() ) {
+			return;
+		}
+
+		$client->report_hit( $source_path );
+	}
+
+	/**
+	 * Whether a destination about to be served still points at this site.
+	 *
+	 * A site-relative destination must not start with `//` or `/\`, either as
+	 * built or after wp_sanitize_redirect() strips characters it does not
+	 * allow; browsers treat both as a protocol-relative URL on another host.
+	 *
+	 * @param string $destination The resolved destination.
+	 * @return bool
+	 */
+	public static function stays_on_site( string $destination ): bool {
+		// Saved destinations are a site path (`/…`) or an absolute http(s) URL.
+		// An absolute URL's host was fixed by the admin at save time (wildcard
+		// hosts are refused); a `://` later in a site path is visitor text.
+		if ( '/' !== substr( $destination, 0, 1 ) ) {
+			return true;
+		}
+		if ( 1 === preg_match( '#^/[/\\\\]#', $destination ) ) {
+			return false;
+		}
+		$sanitized = wp_sanitize_redirect( $destination );
+
+		return 1 !== preg_match( '#^/[/\\\\]#', $sanitized );
 	}
 
 	/**
@@ -207,11 +255,7 @@ final class Redirector {
 	 * @return bool
 	 */
 	private function loops( string $path, string $destination, array $matched, array $lookup ): bool {
-		if ( '/' === substr( $destination, 0, 1 ) ) {
-			if ( false !== strpos( $destination, '://' ) ) {
-				return false;
-			}
-		} else {
+		if ( '/' !== substr( $destination, 0, 1 ) ) {
 			// An absolute URL on this same site re-enters this matcher like its
 			// path does; any other host cannot.
 			$local = RedirectStore::same_site_path( $destination );

@@ -505,15 +505,15 @@ final class BackendClient {
 		}
 
 		$rules = array(
-			'v'        => isset( $decoded['v'] ) ? (int) $decoded['v'] : 2,
+			'v'        => isset( $decoded['v'] ) && is_scalar( $decoded['v'] ) ? (int) $decoded['v'] : 2,
 			'exact'    => array_values( $decoded['exact'] ),
 			'wildcard' => array_values( $decoded['wildcard'] ),
 		);
 
-		if ( isset( $decoded['storeUrl'] ) ) {
+		if ( isset( $decoded['storeUrl'] ) && is_scalar( $decoded['storeUrl'] ) ) {
 			$rules['storeUrl'] = (string) $decoded['storeUrl'];
 		}
-		if ( isset( $decoded['baseUrl'] ) ) {
+		if ( isset( $decoded['baseUrl'] ) && is_scalar( $decoded['baseUrl'] ) ) {
 			$rules['baseUrl'] = (string) $decoded['baseUrl'];
 		}
 

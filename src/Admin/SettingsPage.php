@@ -310,22 +310,22 @@ final class SettingsPage {
 						. '<a href="%3$s" target="_blank" rel="noopener noreferrer">%4$s <span aria-hidden="true">↗</span></a>'
 						. '</p></div>',
 					esc_url( AppButton::logo_url() ),
-					esc_html__( 'Your store is connected. Your Ecwid 404s and WordPress redirect hits are sent to the Redirect & 404 Manager dashboard. Use Refresh to re-verify the connection, or Disconnect to stop sending data.', 'forest-valley-redirect-404-helper-for-ecwid' ),
+					esc_html__( 'Your store is connected. While the paid Redirect & 404 Manager app is installed, your Ecwid 404s and WordPress redirect hits are sent to its dashboard. Use Refresh to re-verify the connection, or Disconnect to stop sending data.', 'forest-valley-redirect-404-helper-for-ecwid' ),
 					esc_url( DeepLink::from_environment()->url_for( DeepLink::TARGET_HOME ) ),
-					esc_html__( 'Open the dashboard', 'forest-valley-redirect-404-helper-for-ecwid' )
+					esc_html__( 'Open the dashboard (paid app)', 'forest-valley-redirect-404-helper-for-ecwid' )
 				);
 			} else {
 				printf(
 					'<p><img class="fvrh404-inline-logo" src="%1$s" alt="" width="20" height="10" /> %2$s</p>',
 					esc_url( AppButton::logo_url() ),
-					esc_html__( 'Your Ecwid store was detected. Connecting is optional: 404 logging, redirects, and CSV export work without it. It turns on catalog verdicts and the Redirect & 404 Manager dashboard.', 'forest-valley-redirect-404-helper-for-ecwid' )
+					esc_html__( 'Your Ecwid store was detected. Connecting is optional: 404 logging, redirects, and CSV export work without it. It turns on catalog checks and, if you use the paid Redirect & 404 Manager app, its dashboard.', 'forest-valley-redirect-404-helper-for-ecwid' )
 				);
 				// Consent disclosure, shown right above the Connect button: nothing
 				// leaves the site until the merchant clicks it.
 				printf(
 					'<p class="description">%1$s</p><ul class="ul-disc"><li>%2$s %3$s</li><li>%4$s %5$s</li></ul>',
 					esc_html__( 'Clicking Connect sends data to two external services. Nothing is sent before you click it, and Disconnect stops it:', 'forest-valley-redirect-404-helper-for-ecwid' ),
-					esc_html__( 'The Redirect & 404 Manager service by Forest Valley receives your store ID, the path and referrer of 404s on Ecwid store URLs, and the source path of your WordPress redirects when they fire.', 'forest-valley-redirect-404-helper-for-ecwid' ),
+					esc_html__( 'The Redirect & 404 Manager service by Forest Valley receives your store ID for the connection, catalog, and app-status checks. Only while the paid app is installed, it also receives the path and referrer of 404s on Ecwid store URLs and the source path of your WordPress redirects when they fire.', 'forest-valley-redirect-404-helper-for-ecwid' ),
 					wp_kses_post( self::service_links( 'https://apps.fv.dev/terms/', 'https://apps.fv.dev/privacy/' ) ),
 					esc_html__( 'The Ecwid API (Lightspeed) receives read-only lookups of the product and category IDs in your 404 log, using your store\'s public storefront token.', 'forest-valley-redirect-404-helper-for-ecwid' ),
 					wp_kses_post( self::service_links( 'https://www.lightspeedhq.com/legal/lightspeed-service-agreement/', 'https://www.lightspeedhq.com/legal/privacy-policy/' ) )

@@ -17,11 +17,11 @@ defined( 'ABSPATH' ) || exit;
  *
  * The schema version is stored in an autoloaded option so the cheap "is the
  * schema current?" check costs no extra query. {@see self::migrate()} runs on
- * activation; {@see self::maybe_migrate()} runs on admin requests to cover
- * plugin *updates*, which do not fire the activation hook. `dbDelta()` is
+ * activation; {@see self::maybe_migrate()} runs on every request (front end
+ * included) to cover plugin *updates*, which do not fire the activation hook,
+ * and multisite subsites that were never activated individually. When the
+ * schema is current it is a single autoloaded-option read. `dbDelta()` is
  * idempotent, so running it again on an up-to-date schema is harmless.
- *
- * Nothing here ever runs on a front-end request — capture only writes rows.
  */
 final class Schema {
 

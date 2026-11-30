@@ -134,28 +134,27 @@ final class RedirectsPage {
 	public function handle_add(): void {
 		$this->guard( self::ACTION_ADD );
 
-		// Percent-decoded FIRST, like the request paths these rules must match
-		// ({@see RequestPath::decode()}, which also rejects control characters),
-		// then sanitized (below): sanitize_text_field() on the raw value would delete
-		// every `%xx` octet and corrupt any non-ASCII source. The source can be
-		// a pattern (`*-p123`), so it is text; the destination is a URL or path.
-		// Both are then validated by RedirectStore::add().
-		// phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verified in guard() right above; both values are sanitized below, after decoding.
-		$raw_source      = isset( $_POST['fv_source'] ) && is_string( $_POST['fv_source'] ) ? wp_unslash( $_POST['fv_source'] ) : '';
-		$raw_destination = isset( $_POST['fv_destination'] ) && is_string( $_POST['fv_destination'] ) ? wp_unslash( $_POST['fv_destination'] ) : '';
-		// phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-		// Not sanitize_text_field() on the decoded source either: it would still
-		// delete the `%2F`/`%23`/`%3F` escapes decode() deliberately keeps (and
-		// collapse whitespace), so the stored rule could never match the request
-		// path RequestPath::current() produces. decode() already rejected
-		// control characters; tags are stripped here.
+		// Sanitized at read time with wp_strip_all_tags(), not
+		// sanitize_text_field(): the latter deletes every `%xx` octet, which
+		// would corrupt non-ASCII sources and the `%2F`/`%23`/`%3F` escapes
+		// RequestPath::decode() deliberately keeps, so the stored rule could
+		// never match the request path RequestPath::current() produces. The
+		// value is then percent-decoded like request paths (decode() also
+		// rejects control characters) and tags are stripped again, since
+		// decoding can produce `<`. The source can be a pattern (`*-p123`), so
+		// it is text; the destination is a URL or path. Both are then
+		// validated by RedirectStore::add().
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- nonce verified in guard() right above.
+		$raw_source      = isset( $_POST['fv_source'] ) && is_string( $_POST['fv_source'] ) ? wp_strip_all_tags( wp_unslash( $_POST['fv_source'] ) ) : '';
+		$raw_destination = isset( $_POST['fv_destination'] ) && is_string( $_POST['fv_destination'] ) ? wp_strip_all_tags( wp_unslash( $_POST['fv_destination'] ) ) : '';
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
 		$source = wp_strip_all_tags( RequestPath::decode( $raw_source ) );
 
 		// esc_url_raw() only for an explicit site path or http(s) URL: it would
 		// otherwise prepend `http://` to a scheme-less value (`new-page` →
 		// `http://new-page`), turning an invalid input into an external redirect.
 		// Anything else is left as typed so RedirectStore::add() rejects it.
-		$destination = RequestPath::decode( $raw_destination );
+		$destination = wp_strip_all_tags( RequestPath::decode( $raw_destination ) );
 		if ( 1 === preg_match( '#^\s*(?:/|https?://)#i', $destination ) ) {
 			$destination = esc_url_raw( $destination );
 		}
@@ -356,9 +355,9 @@ final class RedirectsPage {
 				. '</div>',
 			esc_url( AppButton::logo_url() ),
 			esc_html__( 'These are WordPress-site redirects.', 'forest-valley-redirect-404-helper-for-ecwid' ),
-			esc_html__( 'Redirects inside your Ecwid storefront happen in the visitor\'s browser and never reach WordPress — manage those in the Redirect & 404 Manager app.', 'forest-valley-redirect-404-helper-for-ecwid' ),
+			esc_html__( 'Redirects inside your Ecwid storefront happen in the visitor\'s browser and never reach WordPress — manage those in the Redirect & 404 Manager app (paid).', 'forest-valley-redirect-404-helper-for-ecwid' ),
 			esc_url( $deep_link->url_for( DeepLink::TARGET_STOREFRONT_LAYER ) ),
-			esc_html__( 'Open storefront redirects', 'forest-valley-redirect-404-helper-for-ecwid' )
+			esc_html__( 'Open storefront redirects (paid app)', 'forest-valley-redirect-404-helper-for-ecwid' )
 		);
 	}
 
@@ -369,9 +368,11 @@ final class RedirectsPage {
 	 */
 	private function render_add_form(): void {
 		// Prefill from the 404 log's "Create redirect" link. Display-only: the
-		// value just seeds the (nonce-guarded) form below.
+		// value just seeds the (nonce-guarded) form below. wp_strip_all_tags(),
+		// not sanitize_text_field(), which would delete the `%2F`/`%23`/`%3F`
+		// escapes logged paths keep, so the prefilled rule would never match.
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$prefill = isset( $_GET['source'] ) ? sanitize_text_field( wp_unslash( $_GET['source'] ) ) : '';
+		$prefill = isset( $_GET['source'] ) && is_string( $_GET['source'] ) ? wp_strip_all_tags( wp_unslash( $_GET['source'] ) ) : '';
 
 		echo '<h2>' . esc_html__( 'Add redirect', 'forest-valley-redirect-404-helper-for-ecwid' ) . '</h2>';
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';

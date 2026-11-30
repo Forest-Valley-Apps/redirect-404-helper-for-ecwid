@@ -459,7 +459,7 @@ final class LogListTable extends \WP_List_Table {
 			VerdictChecker::VERDICT_IN_CATALOG     => __( 'This product/category is live in your Ecwid catalog — the URL or link pointing here is what is broken.', 'forest-valley-redirect-404-helper-for-ecwid' ),
 			VerdictChecker::VERDICT_DELETED        => __( 'This item was deleted from your Ecwid catalog (deletion on record in Redirect & 404 Manager).', 'forest-valley-redirect-404-helper-for-ecwid' ),
 			VerdictChecker::VERDICT_NEVER_EXISTED  => __( 'No item with this id is on record — most likely a mistyped or fabricated link. (Items deleted before Redirect & 404 Manager was installed also show here.)', 'forest-valley-redirect-404-helper-for-ecwid' ),
-			VerdictChecker::VERDICT_NOT_IN_CATALOG => __( 'Not in your Ecwid catalog. Install the Redirect & 404 Manager app to tell deleted items apart from mistyped links.', 'forest-valley-redirect-404-helper-for-ecwid' ),
+			VerdictChecker::VERDICT_NOT_IN_CATALOG => __( 'Not in your Ecwid catalog. Install the Redirect & 404 Manager app (paid) to tell deleted items apart from mistyped links.', 'forest-valley-redirect-404-helper-for-ecwid' ),
 		);
 	}
 }
