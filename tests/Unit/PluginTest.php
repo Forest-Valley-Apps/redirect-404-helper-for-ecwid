@@ -72,6 +72,10 @@ final class PluginTest extends TestCase {
 
 	public function test_register_wires_redirector_and_404_capture_on_front_end(): void {
 		Functions\when( 'is_admin' )->justReturn( false );
+		// The schema/cron self-heal runs on the front end too (network
+		// activation, new subsites, background auto-updates): current here.
+		Functions\when( 'get_option' )->justReturn( Schema::DB_VERSION );
+		Functions\when( 'wp_next_scheduled' )->justReturn( time() + 100 );
 
 		Actions\expectAdded( 'admin_menu' )->never();
 		Actions\expectAdded( 'admin_enqueue_scripts' )->never();
@@ -120,5 +124,31 @@ final class PluginTest extends TestCase {
 			->with( 'fvrh404_collision_scan' );
 
 		Plugin::deactivate();
+	}
+
+	public function test_register_creates_missing_tables_on_the_front_end(): void {
+		// A subsite of a network activation: no schema version recorded yet,
+		// first request is a front-end one. The tables must be created before
+		// the redirector or the 404 capture can query them.
+		Functions\when( 'is_admin' )->justReturn( false );
+		Functions\when( 'get_option' )->justReturn( '' );
+		Functions\when( 'wp_next_scheduled' )->justReturn( false );
+
+		$wpdb         = Mockery::mock( 'wpdb' );
+		$wpdb->prefix = 'wp_2_';
+		$wpdb->shouldReceive( 'get_charset_collate' )->andReturn( '' );
+		$GLOBALS['wpdb'] = $wpdb;
+
+		Functions\expect( 'dbDelta' )->twice();
+		Functions\expect( 'update_option' )
+			->once()
+			->with( Schema::VERSION_OPTION, Schema::DB_VERSION, true );
+		Functions\expect( 'wp_schedule_event' )
+			->once()
+			->with( Mockery::type( 'int' ), 'hourly', 'fvrh404_hourly_tasks' );
+
+		Plugin::instance()->register();
+
+		unset( $GLOBALS['wpdb'] );
 	}
 }

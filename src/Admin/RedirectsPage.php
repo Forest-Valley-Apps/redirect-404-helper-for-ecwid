@@ -134,13 +134,31 @@ final class RedirectsPage {
 	public function handle_add(): void {
 		$this->guard( self::ACTION_ADD );
 
-		// Percent-decoded like the request paths these rules must match
-		// ({@see RequestPath::decode()}) — sanitize_text_field() would delete
-		// every `%xx` octet, corrupting any non-ASCII source before storage.
-		// phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verified in guard() right above; inputs are percent-decoded with control characters rejected, then validated by RedirectStore::add().
-		$source      = isset( $_POST['fv_source'] ) ? RequestPath::decode( (string) wp_unslash( $_POST['fv_source'] ) ) : '';
-		$destination = isset( $_POST['fv_destination'] ) ? RequestPath::decode( (string) wp_unslash( $_POST['fv_destination'] ) ) : '';
+		// Percent-decoded FIRST, like the request paths these rules must match
+		// ({@see RequestPath::decode()}, which also rejects control characters),
+		// then sanitized (below): sanitize_text_field() on the raw value would delete
+		// every `%xx` octet and corrupt any non-ASCII source. The source can be
+		// a pattern (`*-p123`), so it is text; the destination is a URL or path.
+		// Both are then validated by RedirectStore::add().
+		// phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verified in guard() right above; both values are sanitized below, after decoding.
+		$raw_source      = isset( $_POST['fv_source'] ) && is_string( $_POST['fv_source'] ) ? wp_unslash( $_POST['fv_source'] ) : '';
+		$raw_destination = isset( $_POST['fv_destination'] ) && is_string( $_POST['fv_destination'] ) ? wp_unslash( $_POST['fv_destination'] ) : '';
 		// phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		// Not sanitize_text_field() on the decoded source either: it would still
+		// delete the `%2F`/`%23`/`%3F` escapes decode() deliberately keeps (and
+		// collapse whitespace), so the stored rule could never match the request
+		// path RequestPath::current() produces. decode() already rejected
+		// control characters; tags are stripped here.
+		$source = wp_strip_all_tags( RequestPath::decode( $raw_source ) );
+
+		// esc_url_raw() only for an explicit site path or http(s) URL: it would
+		// otherwise prepend `http://` to a scheme-less value (`new-page` →
+		// `http://new-page`), turning an invalid input into an external redirect.
+		// Anything else is left as typed so RedirectStore::add() rejects it.
+		$destination = RequestPath::decode( $raw_destination );
+		if ( 1 === preg_match( '#^\s*(?:/|https?://)#i', $destination ) ) {
+			$destination = esc_url_raw( $destination );
+		}
 
 		$result = $this->store->add( $source, $destination );
 

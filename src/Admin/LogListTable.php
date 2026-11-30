@@ -26,12 +26,12 @@ if ( ! class_exists( '\WP_List_Table' ) ) {
  * sortable columns and a bulk Delete action. Reads via {@see NotFoundLog::query()};
  * never writes — the page controller owns every mutation.
  *
- * The per-row routing is the funnel made honest: a WordPress-layer row keeps the
- * free "Create redirect" 301; a storefront-layer row (an Ecwid product/category
- * route no WordPress plugin can 301) instead gets an always-visible "Fix in
- * Ecwid" deep-link, with the row's own path threaded through so the app can
- * pre-fill it. Both are shown inline, not as hover-only row actions; the layer is
- * derived ({@see RowLayer}), never stored.
+ * Every row gets the free "Create redirect" 301 (every logged row is a 404
+ * WordPress served, so the 301 can fix it). Ecwid product/category rows also get
+ * a secondary, labelled deep link into the paid app for the in-store side, with
+ * the row's own path threaded through so the app can pre-fill it. Both are shown
+ * inline, not as hover-only row actions; the layer is derived ({@see RowLayer}),
+ * never stored.
  */
 final class LogListTable extends \WP_List_Table {
 
@@ -57,7 +57,7 @@ final class LogListTable extends \WP_List_Table {
 	private array $query_args;
 
 	/**
-	 * Deep-link builder for storefront-layer "Fix in Ecwid" actions, or null until
+	 * Deep-link builder for the store rows' secondary app link, or null until
 	 * first needed (resolved from the environment only when a storefront row
 	 * actually renders, so a WP-only log does no discovery).
 	 *
@@ -266,37 +266,36 @@ final class LogListTable extends \WP_List_Table {
 			'fvrh404_log_delete_' . $id
 		);
 
-		// Layer-aware primary action, shown always (inline) rather than as a
-		// hover-only row action: a WordPress-layer row can be fixed with the free
-		// 301 right here ("Create redirect"); a storefront-layer row can only be
-		// fixed in the app, so it deep-links to Ecwid ("Fix in Ecwid"), with this
-		// path threaded through for prefill, instead of offering a 301 that could
-		// never fire. Unbranded by design — the header's app button carries the brand.
-		$layer = RowLayer::for_classification( (string) $item['classification'] );
+		// Primary action, shown always (inline) rather than as a hover-only row
+		// action. Every logged row is a 404 that WordPress itself served, so the
+		// free 301 ("Create redirect") can fix this exact URL on every row,
+		// Ecwid store URLs included.
+		$create_url = add_query_arg(
+			array(
+				'page'   => RedirectsPage::PAGE_SLUG,
+				'source' => rawurlencode( $path ),
+			),
+			admin_url( 'admin.php' )
+		);
 
-		if ( RowLayer::LAYER_STOREFRONT === $layer ) {
+		$fix_link = sprintf(
+			'<a class="fvrh404-row-fix" href="%s">%s</a>',
+			esc_url( $create_url ),
+			esc_html__( 'Create redirect', 'forest-valley-redirect-404-helper-for-ecwid' )
+		);
+
+		// Ecwid store URLs get a secondary, clearly labelled link to the paid app,
+		// which handles the in-store side (links followed inside the embedded
+		// store never reach WordPress) and deleted-product redirects. The path is
+		// threaded through for prefill; the ↗ marks the new-tab hop to Ecwid.
+		if ( RowLayer::LAYER_STOREFRONT === RowLayer::for_classification( (string) $item['classification'] ) ) {
 			$target  = RowLayer::deep_link_target( (string) ( $item['verdict'] ?? '' ) );
 			$app_url = $this->deep_link()->url_for( $target, $path );
 
-			// The ↗ marks the new-tab hop out to the Ecwid control panel.
-			$fix_link = sprintf(
-				'<a class="fvrh404-row-fix" href="%s" target="_blank" rel="noopener noreferrer">%s <span aria-hidden="true">↗</span></a>',
+			$fix_link .= sprintf(
+				' <span class="fvrh404-row-app">&middot; <a href="%s" target="_blank" rel="noopener noreferrer">%s <span aria-hidden="true">↗</span></a></span>',
 				esc_url( $app_url ),
-				esc_html__( 'Fix in Ecwid', 'forest-valley-redirect-404-helper-for-ecwid' )
-			);
-		} else {
-			$create_url = add_query_arg(
-				array(
-					'page'   => RedirectsPage::PAGE_SLUG,
-					'source' => rawurlencode( $path ),
-				),
-				admin_url( 'admin.php' )
-			);
-
-			$fix_link = sprintf(
-				'<a class="fvrh404-row-fix" href="%s">%s</a>',
-				esc_url( $create_url ),
-				esc_html__( 'Create redirect', 'forest-valley-redirect-404-helper-for-ecwid' )
+				esc_html__( 'In-store fix: Redirect & 404 Manager app (paid)', 'forest-valley-redirect-404-helper-for-ecwid' )
 			);
 		}
 

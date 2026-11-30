@@ -310,7 +310,7 @@ final class SettingsPage {
 						. '<a href="%3$s" target="_blank" rel="noopener noreferrer">%4$s <span aria-hidden="true">↗</span></a>'
 						. '</p></div>',
 					esc_url( AppButton::logo_url() ),
-					esc_html__( 'Your store is connected. Your Ecwid 404s and WordPress redirect hits flow to the Redirect & 404 Manager dashboard — your unified home for every fix. Use Refresh to re-verify and reload redirect rules.', 'forest-valley-redirect-404-helper-for-ecwid' ),
+					esc_html__( 'Your store is connected. Your Ecwid 404s and WordPress redirect hits are sent to the Redirect & 404 Manager dashboard. Use Refresh to re-verify the connection, or Disconnect to stop sending data.', 'forest-valley-redirect-404-helper-for-ecwid' ),
 					esc_url( DeepLink::from_environment()->url_for( DeepLink::TARGET_HOME ) ),
 					esc_html__( 'Open the dashboard', 'forest-valley-redirect-404-helper-for-ecwid' )
 				);
@@ -318,7 +318,17 @@ final class SettingsPage {
 				printf(
 					'<p><img class="fvrh404-inline-logo" src="%1$s" alt="" width="20" height="10" /> %2$s</p>',
 					esc_url( AppButton::logo_url() ),
-					esc_html__( 'Your Ecwid store was detected. Click Connect to verify it and start surfacing your Ecwid 404s — once connected, those 404s and your WordPress redirect hits flow to the Redirect & 404 Manager dashboard, the unified home where storefront-layer fixes live.', 'forest-valley-redirect-404-helper-for-ecwid' )
+					esc_html__( 'Your Ecwid store was detected. Connecting is optional: 404 logging, redirects, and CSV export work without it. It turns on catalog verdicts and the Redirect & 404 Manager dashboard.', 'forest-valley-redirect-404-helper-for-ecwid' )
+				);
+				// Consent disclosure, shown right above the Connect button: nothing
+				// leaves the site until the merchant clicks it.
+				printf(
+					'<p class="description">%1$s</p><ul class="ul-disc"><li>%2$s %3$s</li><li>%4$s %5$s</li></ul>',
+					esc_html__( 'Clicking Connect sends data to two external services. Nothing is sent before you click it, and Disconnect stops it:', 'forest-valley-redirect-404-helper-for-ecwid' ),
+					esc_html__( 'The Redirect & 404 Manager service by Forest Valley receives your store ID, the path and referrer of 404s on Ecwid store URLs, and the source path of your WordPress redirects when they fire.', 'forest-valley-redirect-404-helper-for-ecwid' ),
+					wp_kses_post( self::service_links( 'https://apps.fv.dev/terms/', 'https://apps.fv.dev/privacy/' ) ),
+					esc_html__( 'The Ecwid API (Lightspeed) receives read-only lookups of the product and category IDs in your 404 log, using your store\'s public storefront token.', 'forest-valley-redirect-404-helper-for-ecwid' ),
+					wp_kses_post( self::service_links( 'https://www.lightspeedhq.com/legal/lightspeed-service-agreement/', 'https://www.lightspeedhq.com/legal/privacy-policy/' ) )
 				);
 			}
 
@@ -342,6 +352,23 @@ final class SettingsPage {
 		if ( '' !== $message ) {
 			echo '<p>' . esc_html( $message ) . '</p>';
 		}
+	}
+
+	/**
+	 * Escaped "Terms · Privacy" links for one external service.
+	 *
+	 * @param string $terms_url   Terms of service URL.
+	 * @param string $privacy_url Privacy policy URL.
+	 * @return string Safe HTML.
+	 */
+	private static function service_links( string $terms_url, string $privacy_url ): string {
+		return sprintf(
+			'<a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a> &middot; <a href="%3$s" target="_blank" rel="noopener noreferrer">%4$s</a>',
+			esc_url( $terms_url ),
+			esc_html__( 'Terms of service', 'forest-valley-redirect-404-helper-for-ecwid' ),
+			esc_url( $privacy_url ),
+			esc_html__( 'Privacy policy', 'forest-valley-redirect-404-helper-for-ecwid' )
+		);
 	}
 
 	/**
@@ -417,7 +444,7 @@ final class SettingsPage {
 			case 'connected':
 				return array( 'success', __( 'Connected to your Ecwid store.', 'forest-valley-redirect-404-helper-for-ecwid' ) );
 			case 'refreshed':
-				return array( 'success', __( 'Connection re-verified and redirect rules refreshed.', 'forest-valley-redirect-404-helper-for-ecwid' ) );
+				return array( 'success', __( 'Connection re-verified.', 'forest-valley-redirect-404-helper-for-ecwid' ) );
 			case 'disconnected':
 				return array( 'success', __( 'Disconnected from your Ecwid store.', 'forest-valley-redirect-404-helper-for-ecwid' ) );
 			case 'not-ready':

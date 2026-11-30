@@ -131,6 +131,7 @@ final class Assets {
 			   the hover-only .row-actions tray. */
 			.fvrh404-row-cta { margin-top:4px; }
 			.fvrh404-row-fix { font-weight:600; text-decoration:none; }
+			.fvrh404-row-app { font-size:12px; color:#646970; }
 			/* The persistent, branded app button a screen header renders top-right
 			   (the 404 Log today). The logo is an <img> that keeps its own colours,
 			   so hover uses a soft tint, not a green fill that would swallow the

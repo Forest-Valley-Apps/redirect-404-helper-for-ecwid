@@ -61,7 +61,7 @@ final class LogPageCtaTest extends TestCase {
 		$this->assertNotNull( $spec );
 		$this->assertSame( 'log-storefront-layer', $spec['key'] );
 		$this->assertSame( DeepLink::TARGET_WP_REPORTED_404S, $spec['actions'][0]['target'] );
-		$this->assertSame( 'You have 4 storefront 404s WordPress cannot redirect', $spec['heading'] );
+		$this->assertSame( 'You have 4 404s on Ecwid store URLs', $spec['heading'] );
 	}
 
 	public function test_copy_is_singular_for_a_single_404(): void {
@@ -70,7 +70,7 @@ final class LogPageCtaTest extends TestCase {
 			LogPage::upgrade_cta_spec( 1, 0 )['heading']
 		);
 		$this->assertSame(
-			'You have 1 storefront 404 WordPress cannot redirect',
+			'You have 1 404 on an Ecwid store URL',
 			LogPage::upgrade_cta_spec( 0, 1 )['heading']
 		);
 	}

@@ -42,6 +42,7 @@ final class RedirectorTest extends WpdbTestCase {
 		$this->wpdb->shouldReceive( 'query' )->andReturn( 1 )->byDefault();
 
 		Functions\when( 'wp_unslash' )->returnArg();
+		Functions\when( 'esc_url_raw' )->returnArg();
 		Functions\when( 'sanitize_text_field' )->returnArg();
 		Functions\when( 'wp_parse_url' )->alias(
 			static function ( $url, $component = -1 ) {
@@ -53,6 +54,7 @@ final class RedirectorTest extends WpdbTestCase {
 				return $this->options[ $name ] ?? $default_value;
 			}
 		);
+		Functions\when( 'home_url' )->justReturn( 'https://shop.test' );
 	}
 
 	/**
@@ -303,6 +305,29 @@ final class RedirectorTest extends WpdbTestCase {
 		$this->redirector()->maybe_redirect();
 
 		// Bailed before the hit was recorded.
+		$this->assertCount( 0, $this->prepared );
+	}
+
+	public function test_absolute_destination_on_this_site_back_to_the_request_path_is_not_served(): void {
+		Functions\when( 'is_404' )->justReturn( true );
+		$_SERVER['REQUEST_URI'] = '/old';
+
+		// `/old` → `https://shop.test/old` (this site) lands on the same 404
+		// again: an endless 301 unless the absolute URL is checked as a path.
+		$this->with_rules(
+			array(
+				array(
+					'source'      => '/old',
+					'destination' => 'https://shop.test/old',
+					'is_wildcard' => '0',
+				),
+			)
+		);
+
+		Functions\expect( 'wp_redirect' )->never();
+
+		$this->redirector()->maybe_redirect();
+
 		$this->assertCount( 0, $this->prepared );
 	}
 

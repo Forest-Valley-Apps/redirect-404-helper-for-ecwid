@@ -35,14 +35,14 @@ final class RequestPath {
 			return '';
 		}
 
-		// Deliberately NOT sanitize_text_field(): WP core *deletes* every
-		// percent-encoded octet instead of decoding it, which would corrupt
-		// any non-ASCII URL (`/caf%C3%A9-p123` → `/caf-p123`) before it
-		// reaches the log, the matcher, or the backend report. Instead the
-		// value is reduced to its path component below and decode() rejects
-		// control characters outright.
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- see above.
-		$raw = (string) wp_unslash( $_SERVER['REQUEST_URI'] );
+		// esc_url_raw(), not sanitize_text_field(): the latter *deletes* every
+		// percent-encoded octet instead of decoding it, which would corrupt any
+		// non-ASCII URL (`/caf%C3%A9-p123` → `/caf-p123`) before it reaches the
+		// log, the matcher, or the backend report. esc_url_raw() keeps `%xx`
+		// octets and UTF-8 bytes and strips characters that cannot appear in a
+		// URL; the value is then reduced to its path component below and
+		// decode() rejects control characters outright.
+		$raw = esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) );
 
 		// Isolate the path component. This drops any scheme/host smuggled into
 		// the request target — a protocol-relative '//evil.example/x' would

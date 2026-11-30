@@ -207,9 +207,18 @@ final class Redirector {
 	 * @return bool
 	 */
 	private function loops( string $path, string $destination, array $matched, array $lookup ): bool {
-		if ( '/' !== substr( $destination, 0, 1 ) || false !== strpos( $destination, '://' ) ) {
-			// Absolute/external destination — it cannot re-enter this matcher.
-			return false;
+		if ( '/' === substr( $destination, 0, 1 ) ) {
+			if ( false !== strpos( $destination, '://' ) ) {
+				return false;
+			}
+		} else {
+			// An absolute URL on this same site re-enters this matcher like its
+			// path does; any other host cannot.
+			$local = RedirectStore::same_site_path( $destination );
+			if ( null === $local ) {
+				return false;
+			}
+			$destination = $local;
 		}
 
 		if ( $this->matcher->normalize_path( $destination ) === $path ) {

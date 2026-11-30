@@ -129,7 +129,7 @@ final class UpgradePage {
 			array(
 				'target' => DeepLink::TARGET_BULK_MAPPING,
 				'title'  => __( 'Bulk old→new URL mapping', 'forest-valley-redirect-404-helper-for-ecwid' ),
-				'body'   => __( 'Map many old URLs to their new destinations at once, instead of adding redirects one at a time — the migration workhorse generic tools cannot do for Ecwid.', 'forest-valley-redirect-404-helper-for-ecwid' ),
+				'body'   => __( 'Map many old URLs to their new destinations at once, instead of adding redirects one at a time — useful after a store migration or a catalog restructure.', 'forest-valley-redirect-404-helper-for-ecwid' ),
 				'cta'    => __( 'Open bulk mapping', 'forest-valley-redirect-404-helper-for-ecwid' ),
 			),
 			array(

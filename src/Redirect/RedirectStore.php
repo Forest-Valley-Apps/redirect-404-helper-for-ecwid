@@ -304,8 +304,13 @@ final class RedirectStore {
 	 */
 	private function creates_loop( string $source, string $destination ): bool {
 		if ( '/' !== substr( $destination, 0, 1 ) ) {
-			// Absolute http(s) destination — external, cannot re-enter the matcher.
-			return false;
+			// An absolute URL on this same site lands back on this matcher, so it
+			// is checked as its path; any other host cannot re-enter it.
+			$local = self::same_site_path( $destination );
+			if ( null === $local ) {
+				return false;
+			}
+			$destination = $local;
 		}
 
 		$probe       = $this->served_path( $destination );
@@ -339,13 +344,22 @@ final class RedirectStore {
 		}
 
 		$existing = $this->matcher->match_path( $probe, $this->matcher->build_lookup( $config ) );
-		if ( null === $existing
-			|| ! is_string( $existing['destination'] )
-			|| '/' !== substr( $existing['destination'], 0, 1 ) ) {
+		if ( null === $existing || ! is_string( $existing['destination'] ) ) {
 			return false;
 		}
 
-		$resolved = $this->served_path( $existing['destination'] );
+		// An existing rule's absolute URL on this site re-enters the matcher as
+		// its path, exactly like the new rule's destination above.
+		$existing_destination = $existing['destination'];
+		if ( '/' !== substr( $existing_destination, 0, 1 ) ) {
+			$existing_local = self::same_site_path( $existing_destination );
+			if ( null === $existing_local ) {
+				return false;
+			}
+			$existing_destination = $existing_local;
+		}
+
+		$resolved = $this->served_path( $existing_destination );
 
 		return $this->matcher->normalize_path( $resolved ) === $source
 			|| null !== $this->matcher->match_path( $resolved, $self_lookup );
@@ -373,8 +387,12 @@ final class RedirectStore {
 		$map = array();
 		foreach ( $config as $rules ) {
 			foreach ( $rules as $rule ) {
+				// An existing absolute URL on this site is a path node too.
+				$rule_destination = (string) $rule['destination'];
+				$local            = self::same_site_path( $rule_destination );
+
 				$map[ $this->normalize_for_compare( (string) $rule['source'] ) ] =
-					$this->normalize_for_compare( (string) $rule['destination'] );
+					$this->normalize_for_compare( null !== $local ? $local : $rule_destination );
 			}
 		}
 
@@ -484,6 +502,45 @@ final class RedirectStore {
 			return '/' !== substr( $destination, 1, 1 );
 		}
 
-		return 1 === preg_match( '#^https?://[^\s]+$#i', $destination );
+		// The host must be a fixed literal followed by `/`, `?`, `#` or the end.
+		// A `*` inside or right after the host would let the visitor-supplied
+		// wildcard suffix rewrite the host (`https://example.com*` + `@evil.test`).
+		return 1 === preg_match( '#^https?://[^/\s*?\#]+(?:[/?\#]\S*)?$#i', $destination );
+	}
+
+	/**
+	 * The path (plus query) of an absolute http(s) URL that points at this
+	 * same site, or null for a relative destination or another host.
+	 *
+	 * Used by the loop checks: `https://this-site/old` re-enters the matcher
+	 * exactly like `/old` does. Hosts compare case-insensitively and with any
+	 * leading `www.` ignored, because core's canonical redirect bridges the two.
+	 *
+	 * @param string $destination A redirect destination.
+	 * @return string|null
+	 */
+	public static function same_site_path( string $destination ): ?string {
+		if ( 1 !== preg_match( '#^https?://#i', $destination ) ) {
+			return null;
+		}
+
+		$host      = wp_parse_url( $destination, PHP_URL_HOST );
+		$site_host = wp_parse_url( home_url(), PHP_URL_HOST );
+		if ( ! is_string( $host ) || ! is_string( $site_host ) ) {
+			return null;
+		}
+
+		$strip_www = static function ( string $h ): string {
+			return (string) preg_replace( '/^www\./i', '', $h );
+		};
+		if ( 0 !== strcasecmp( $strip_www( $host ), $strip_www( $site_host ) ) ) {
+			return null;
+		}
+
+		$path  = wp_parse_url( $destination, PHP_URL_PATH );
+		$query = wp_parse_url( $destination, PHP_URL_QUERY );
+		$local = is_string( $path ) && '' !== $path ? $path : '/';
+
+		return is_string( $query ) && '' !== $query ? $local . '?' . $query : $local;
 	}
 }

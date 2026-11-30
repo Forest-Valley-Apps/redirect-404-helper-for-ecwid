@@ -31,6 +31,14 @@ final class RedirectStoreTest extends WpdbTestCase {
 
 		$this->inserted = array();
 
+		// Absolute destinations are checked against the site host for loops.
+		\Brain\Monkey\Functions\when( 'home_url' )->justReturn( 'https://shop.test' );
+		\Brain\Monkey\Functions\when( 'wp_parse_url' )->alias(
+			static function ( $url, $component = -1 ) {
+				return parse_url( $url, $component );
+			}
+		);
+
 		// Default: no existing rule, inserts succeed, and the loop check's
 		// lookup_config() read sees an empty active set.
 		$this->wpdb->shouldReceive( 'get_row' )->andReturn( null )->byDefault();
@@ -70,6 +78,38 @@ final class RedirectStoreTest extends WpdbTestCase {
 
 		$this->assertSame( RedirectStore::ADDED, $result );
 		$this->assertSame( 'https://example.com/landed', $this->inserted['destination'] );
+	}
+
+	public function test_add_rejects_a_wildcard_that_could_rewrite_the_host(): void {
+		$store = new RedirectStore();
+
+		$this->wpdb->shouldReceive( 'insert' )->never();
+
+		// `/old/*` + request `/old@evil.test` would serve `https://example.com@evil.test`.
+		$this->assertSame( RedirectStore::INVALID_DESTINATION, $store->add( '/old/*', 'https://example.com*' ) );
+		$this->assertSame( RedirectStore::INVALID_DESTINATION, $store->add( '/old/*', 'https://exa*mple.com/x' ) );
+	}
+
+	public function test_add_accepts_a_wildcard_after_the_host_path_separator(): void {
+		$this->assertSame( RedirectStore::ADDED, ( new RedirectStore() )->add( '/old/*', 'https://example.com/new/*' ) );
+		$this->assertSame( RedirectStore::ADDED, ( new RedirectStore() )->add( '/old2', 'https://example.com' ) );
+	}
+
+	public function test_add_rejects_an_absolute_url_back_to_the_same_path_on_this_site(): void {
+		$store = new RedirectStore();
+
+		$this->wpdb->shouldReceive( 'insert' )->never();
+
+		// Fires only on a 404 of /old, then lands on /old again: an endless 301.
+		$this->assertSame( RedirectStore::INVALID_DESTINATION, $store->add( '/old', 'https://shop.test/old' ) );
+		$this->assertSame( RedirectStore::INVALID_DESTINATION, $store->add( '/old', 'http://WWW.shop.test/old/' ) );
+	}
+
+	public function test_same_site_path_only_reduces_urls_on_this_host(): void {
+		$this->assertSame( '/a/b?x=1', RedirectStore::same_site_path( 'https://shop.test/a/b?x=1' ) );
+		$this->assertSame( '/', RedirectStore::same_site_path( 'https://www.shop.test' ) );
+		$this->assertNull( RedirectStore::same_site_path( 'https://example.com/a' ) );
+		$this->assertNull( RedirectStore::same_site_path( '/a' ) );
 	}
 
 	public function test_add_rejects_root_bare_star_and_empty_sources(): void {

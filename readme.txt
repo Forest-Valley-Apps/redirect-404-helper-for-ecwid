@@ -12,57 +12,57 @@ Finds, classifies, and helps fix 404s on WordPress sites with an embedded Ecwid 
 
 == Description ==
 
-Forest Valley Redirect & 404 Helper for Ecwid finds, explains, and helps you fix 404 errors on
+Forest Valley Redirect & 404 Helper for Ecwid logs, explains, and helps you fix 404 errors on
 WordPress sites running an embedded Ecwid store.
 
-When your site embeds an Ecwid store, broken URLs come in two flavors that look
-identical to a visitor but need completely different fixes:
+When your site embeds an Ecwid store, the 404s WordPress serves come in two kinds
+that look identical to a visitor:
 
 * **WordPress 404s** — an old blog post, a renamed page, a mistyped link.
-* **Ecwid store 404s** — a product or category URL inside the embedded store
-  (`/store/some-product-p123456789`) that no longer resolves, because the item was
-  deleted, renamed, or the link was wrong from the start.
+* **Ecwid store URLs** — an old or mistyped product or category URL
+  (`/shop/some-product-p123456789`) requested from WordPress, for example from an
+  old link, a search result, or a store page that moved.
 
-Ecwid store pages are rendered by JavaScript inside a single WordPress page, so
-store product and category URLs never reach WordPress as separate pages. This
-plugin understands Ecwid store URLs: it tells the two kinds apart, and tells a
-deleted product from a mistyped link.
+This plugin recognizes Ecwid product and category URLs in your 404 log, can check
+them against your live Ecwid catalog, and lets you fix any logged URL with a real
+301 redirect.
 
 = What it does (free) =
 
-* **Ecwid-aware 404 logging.** Every 404 is captured server-side and classified —
-  WordPress page, Ecwid product, or Ecwid category — with hit
-  counts, last referrer, and last-seen time.
-* **"Deleted vs. typo" catalog verdicts.** For Ecwid product/category 404s, the
-  plugin checks the live Ecwid catalog and tells you whether the item is live
-  (a broken link), was deleted, or never existed.
-* **False-404 collision warner.** Warns when a WordPress page slug collides with
-  your store's URL space, which produces confusing "false 404s".
-* **Manual 301 redirects.** Create real WordPress-layer 301s, served before
-  WordPress takes its own "did you mean" guess.
-* **CSV export.** Download the 404 log for offline analysis or to prepare a bulk
-  mapping.
+* **Ecwid-aware 404 logging.** Every 404 that WordPress serves is recorded on your
+  own site and classified — WordPress page, Ecwid product, or Ecwid category — with
+  hit counts, last referrer, and last-seen time.
+* **Manual 301 redirects.** Create real 301s for any logged URL (or any path you
+  type), with wildcards and hit counts, served before WordPress takes its own
+  "did you mean" guess.
+* **False-404 collision warner.** Warns when a WordPress page slug looks like an
+  Ecwid product or category URL, which produces confusing "false 404s".
+* **CSV export.** Download the 404 log for offline analysis.
+* **Catalog check (optional, after you click Connect).** For Ecwid product and
+  category 404s, the plugin asks the Ecwid API whether the item still exists:
+  "In catalog — broken link" or "Not in catalog". If your store also uses the paid
+  Redirect & 404 Manager app, items that are not in the catalog are further
+  labelled "Deleted" or "Never existed" from the app's deletion history.
 
-= WordPress layer vs. storefront layer =
+Logging, redirects, the collision warner, and CSV export work without connecting
+and without the paid app.
 
-Your site has two URL layers, and each can only be fixed at its own layer. This
-plugin handles the **WordPress layer**: pages, posts, the store page itself, and
-manual 301s. Routes rendered *inside* the embedded store by Ecwid's JavaScript
-(products, categories, cart) are the **storefront layer** — no WordPress plugin
-can redirect those, because WordPress already answered the request with HTTP 200
-before Ecwid's script runs. This plugin **detects and classifies** those
-storefront 404s and is honest about which layer fixes each one.
+= What a WordPress plugin cannot see =
+
+Ecwid renders the pages *inside* the embedded store with JavaScript, in the
+visitor's browser. When a visitor follows a broken link from one store page to
+another, WordPress is not asked for a new page, so no WordPress plugin — this one
+included — can log or redirect that 404. This plugin works only with what reaches
+WordPress. The paid Redirect & 404 Manager app, which runs inside your Ecwid admin,
+handles those in-store 404s.
 
 = Free vs. paid =
 
-The line is **layer and scale.** The free plugin finds and classifies 404s on both
-URL layers and is genuinely complete for hand-fixing a small store at the WordPress
-layer — real 301s, one at a time. When a job needs the layer a WordPress plugin
-fundamentally cannot reach — storefront-layer redirects inside the embedded store — or
-needs scale (migration imports, bulk URL mapping, automatic deleted-product
-redirects), the plugin points you to its paid companion, the **Redirect & 404
-Manager** app, which runs inside your Ecwid admin. The prompts are dismissible and
-stay dismissed; the plugin never changes your store.
+The free plugin is complete for logging 404s and fixing them by hand with 301s, one
+at a time. The paid **Redirect & 404 Manager** app adds in-store (storefront)
+redirects, bulk URL mapping, migration imports, and automatic redirects for deleted
+products. The plugin links to the app from its own screens only; the upgrade
+banners can be dismissed and stay dismissed. The plugin never changes your store.
 
 = Not affiliated with Ecwid =
 
@@ -75,41 +75,43 @@ used here only to describe compatibility.
 1. In wp-admin, go to **Plugins → Add New** and search for "Forest Valley Redirect & 404 Helper
    for Ecwid", or upload the plugin zip via **Upload Plugin**.
 2. Click **Install Now**, then **Activate**.
-3. Make sure the official **Ecwid Shopping Cart** plugin is installed and connected
-   to your store. The helper discovers your Store ID and public token from it
-   automatically — no passwords or API keys are entered into this plugin.
-
-From the moment it is active, every real 404 on the site is captured and
-classified in the background. Open the **404 Log** to see what visitors are
-hitting.
+3. Open **Redirect & 404 → 404 Log**. From now on, every 404 WordPress serves is
+   recorded and classified there.
+4. Optional: for catalog checks, make sure the official **Ecwid Shopping Cart**
+   plugin is installed and connected to your store, then click **Connect** under
+   **Redirect & 404 → Settings**. The plugin reads your Store ID and public
+   storefront token from the Ecwid plugin — no passwords or API keys are entered.
+   Read the "Privacy and external services" section first: connecting sends data
+   to two external services.
 
 == Frequently Asked Questions ==
 
 = Does this work without the Ecwid plugin? =
 
-Plain WordPress 404 logging and manual 301 redirects work regardless. The
-Ecwid-aware features (catalog verdicts, collision warnings) require the official
-Ecwid Shopping Cart plugin, which the helper reads its store connection from.
+Yes for 404 logging, manual 301 redirects, the collision warner, and CSV export.
+Catalog checks need the official Ecwid Shopping Cart plugin, because the helper
+reads your store connection from it.
 
 = Do I have to enter any API keys or passwords? =
 
-No. The plugin discovers your Store ID and public storefront token from the
-official Ecwid plugin's own settings. Nothing is entered into this plugin.
+No. The plugin reads your Store ID and public storefront token from the official
+Ecwid plugin's own settings. Nothing is entered into this plugin.
 
-= Why don't store product 404s show up in the log? =
+= Why don't some store 404s show up in the log? =
 
-Ecwid product/category views are rendered by JavaScript after WordPress has
-already answered the request with HTTP 200, so they never reach WordPress's 404
-handling as a redirectable request. The plugin captures what arrives at the
-WordPress layer and classifies recognizable store URLs, but the storefront layer
-is where in-store routes are actually fixed.
+Links followed inside the embedded store are handled by Ecwid's JavaScript in the
+visitor's browser, so WordPress never receives a request for them and cannot log
+or redirect them. The log shows every 404 that WordPress itself served, including
+Ecwid product and category URLs requested from WordPress.
 
-= What does the "Deleted" verdict mean, and why do some deleted products show "Never existed"? =
+= What do the catalog labels mean? =
 
-"Deleted" means a deletion is on record for that item. Deletion history begins
-when the paid Redirect & 404 Manager app is installed on your store, so items
-deleted before that — or in stores without the app — honestly show as "Never
-existed" rather than guessing.
+"In catalog — broken link" means the product or category still exists, so the URL
+that 404'd is wrong. "Not in catalog" means the Ecwid API no longer returns it
+(it was deleted, disabled, or the ID was mistyped). With the paid app installed,
+"Not in catalog" becomes "Deleted" when a deletion is on record, or "Never existed"
+when it is not. Deletion history starts when the app is installed, so items deleted
+before that show as "Never existed".
 
 = A redirect I created isn't firing. =
 
@@ -120,50 +122,57 @@ source directly at the final URL.
 
 = Does the plugin track me or send data anywhere? =
 
-WordPress-page 404s are recorded only in your own site's database and are never
-sent anywhere. Only **Ecwid store** 404s are reported to the companion backend —
-and only after you click **Connect**, which is the explicit opt-in (Disconnect
-stops it). Those reports contain just the broken store path and its referrer,
-scoped by your public store ID. The plugin uses only public read/report endpoints
-and never writes to your store.
+Not unless you click **Connect**. Without it, everything stays in your own
+WordPress database. After you connect, the data listed under "Privacy and
+external services" is sent; **Disconnect** stops it. There is no analytics or
+visitor tracking.
 
 == Privacy and external services ==
 
-This plugin connects to two external services. Neither is contacted until you click **Connect**
-on the plugin's settings page — that is the explicit opt-in, and **Disconnect** stops both. No
-analytics or visitor tracking is performed by either connection.
+The plugin connects to two external services. **Neither is contacted until you click
+Connect** under Redirect & 404 → Settings — that is the explicit opt-in, and
+**Disconnect** stops both. Activation and the background tasks do not contact them
+while you are not connected. No analytics or visitor tracking is performed.
 
-**1. The hosted Redirect & 404 Manager backend** (https://redirect-manager-prod.up.railway.app),
-operated by Forest Valley as the companion service to the paid Ecwid app.
+**1. The Redirect & 404 Manager service** (https://redirect-manager-prod.up.railway.app),
+operated by Forest Valley, the companion service of the paid Redirect & 404 Manager app.
 
-* **When** — only while connected.
-* **What** — the plugin reports Ecwid store 404s (the broken store path and its referrer),
-  scoped by your public Ecwid store ID, and reads your store's deletion history and paid-app
-  install status. WordPress-page 404s are stored only in your own site's database and are never
-  transmitted. Nothing beyond the requested URL, its referrer, and the store ID is sent.
-* **Why** — to classify whether an Ecwid 404 points to a deleted product, a live item, or a typo.
-* **Service page:** https://apps.fv.dev/redirect-404-manager/ — **Privacy policy:**
-  https://apps.fv.dev/privacy/
+* **Store 404 reports** — when a visitor gets a 404 on an Ecwid product or category
+  URL: your public Ecwid store ID, the requested path, and its referrer.
+  WordPress-page 404s are never sent.
+* **Redirect hit reports** — when one of your WordPress redirects fires: your store ID
+  and the source path of that redirect.
+* **Connection check** — when you click Connect or Refresh: your store ID (the service
+  returns your store's redirect settings).
+* **Deletion history** — during catalog checks (the "Check catalog" button or the
+  hourly background task): your store ID, to read the store's deletion history.
+* **App status** — in the hourly background task: your store ID, to check whether
+  the paid app is installed (so the plugin's links open the app instead of its
+  App Market listing).
+* **Why** — the reports feed your store's Redirect & 404 Manager dashboard, and the
+  deletion history powers the "Deleted" / "Never existed" labels.
+* Service: https://apps.fv.dev/redirect-404-manager/ — Terms of service:
+  https://apps.fv.dev/terms/ — Privacy policy: https://apps.fv.dev/privacy/
 
-**2. The Ecwid API** (https://app.ecwid.com/api/v3), operated by Ecwid by Lightspeed — the
-platform your store already runs on.
+**2. The Ecwid API** (https://app.ecwid.com/api/v3), operated by Lightspeed (Ecwid by
+Lightspeed), the platform your store runs on.
 
-* **When** — only while connected, when the plugin checks catalog verdicts: from the 404 Log's
-  "Check catalog" button and from the hourly background task.
-* **What** — read-only existence lookups for the product and category IDs found in your own 404
-  log, authenticated with the store's public storefront token (discovered from the official
-  Ecwid plugin; this plugin never reads or sends the secret token). No visitor data is sent.
-* **Why** — to tell whether a 404'd product or category is still live in your catalog.
-* **Privacy policy:** https://www.lightspeedhq.com/legal/privacy-policy/
+* **Connection check** — when you click Connect or Refresh: one read-only request,
+  to confirm the store ID and public storefront token work.
+* **Catalog checks** — the "Check catalog" button and the hourly background task:
+  read-only lookups of the product and category IDs found in your own 404 log.
+* Authenticated with your store's public storefront token, read from the official
+  Ecwid plugin. The secret token is never read or sent. No visitor data is sent.
+* Terms of service: https://www.lightspeedhq.com/legal/lightspeed-service-agreement/ —
+  Privacy policy: https://www.lightspeedhq.com/legal/privacy-policy/
 
-The plugin uses only public read/report endpoints, never the write API, and never changes your
-store.
+The plugin uses only public read and report endpoints and never changes your store.
 
 == Screenshots ==
 
-1. The 404 Log — every broken URL, classified by type, with a "Fix at" column that tells WordPress-layer 404s (fix them here) apart from Ecwid storefront-layer 404s (only the app can reach them).
-2. Catalog verdicts tell genuinely deleted products apart from typos and never-existed links, so you know which broken store URLs are worth a redirect.
-3. The Redirects screen — manual WordPress-layer 301s, with wildcards and hit counts.
+1. The 404 Log — every 404 WordPress served, classified by type, with a "Create redirect" link on each row.
+2. Catalog labels for Ecwid product and category 404s (the "Deleted" and "Never existed" labels need the paid Redirect & 404 Manager app).
+3. The Redirects screen — manual 301s, with wildcards and hit counts.
 
 == Changelog ==
 
@@ -171,11 +180,11 @@ store.
 * Initial public release.
 * Ecwid-aware 404 logging and classification (WordPress page / Ecwid product /
   Ecwid category).
-* "Deleted vs. typo" catalog verdicts against the live Ecwid catalog.
+* Optional catalog checks against the live Ecwid catalog.
 * False-404 slug-collision warner.
 * Manual WordPress-layer 301 redirects with hit tracking.
 * CSV export of the 404 log.
-* Automatic store connection via the official Ecwid Shopping Cart plugin.
+* Store ID and public token read from the official Ecwid Shopping Cart plugin.
 
 == Upgrade Notice ==
 

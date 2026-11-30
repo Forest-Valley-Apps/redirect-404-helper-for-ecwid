@@ -77,12 +77,16 @@ final class Plugin {
 		// fires on cron requests.
 		( new CollisionScanner() )->register();
 
-		if ( is_admin() ) {
-			// Covers plugin updates, which do not fire the activation hook.
-			// Costs one autoloaded-option compare on admin requests only.
-			Schema::maybe_migrate();
-			Tasks::ensure_scheduled();
+		// Self-heal the schema and the cron event on EVERY request type, not
+		// just admin: the activation hook runs only for the current site, so a
+		// network activation, a subsite created later, or an update installed
+		// by a background auto-update would otherwise leave the front end
+		// querying tables that do not exist yet. Costs one autoloaded-option
+		// compare plus one lookup in the autoloaded cron array.
+		Schema::maybe_migrate();
+		Tasks::ensure_scheduled();
 
+		if ( is_admin() ) {
 			( new Menu() )->register();
 			( new Assets() )->register();
 			( new CollisionNotice() )->register();

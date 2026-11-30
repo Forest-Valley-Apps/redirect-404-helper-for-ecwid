@@ -40,6 +40,7 @@ final class RequestPathTest extends TestCase {
 		$this->matcher = new RuleMatcher();
 
 		Functions\when( 'wp_unslash' )->returnArg();
+		Functions\when( 'esc_url_raw' )->returnArg();
 		Functions\when( 'wp_parse_url' )->alias(
 			static function ( $url, $component = -1 ) {
 				return parse_url( $url, $component );

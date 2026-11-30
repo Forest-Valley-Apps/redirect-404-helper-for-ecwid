@@ -26,6 +26,8 @@ final class RedirectsPageInputTest extends WpdbTestCase {
 		parent::setUp();
 
 		Functions\when( 'wp_unslash' )->returnArg();
+		Functions\when( 'wp_strip_all_tags' )->returnArg();
+		Functions\when( 'esc_url_raw' )->returnArg();
 		Functions\when( 'current_user_can' )->justReturn( true );
 		Functions\when( 'check_admin_referer' )->justReturn( true );
 		Functions\when( 'admin_url' )->alias(

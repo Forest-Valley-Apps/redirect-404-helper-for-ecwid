@@ -446,7 +446,8 @@ final class LogPage {
 	 * At most one CTA, and only when the data earns it — and it carries the
 	 * merchant's own count, because a specific, counted problem is what converts:
 	 * deleted-product redirects when there are "deleted" verdicts to act on,
-	 * otherwise the storefront-layer 404s the WordPress layer cannot reach. With
+	 * otherwise the count of Ecwid store-URL 404s (fixable here, with an in-store
+	 * side only the app reaches). With
 	 * neither, nothing shows. Each is dismissible (handled by {@see UpgradeCta}).
 	 *
 	 * The deleted count short-circuits the storefront sum: when there are deleted
@@ -508,10 +509,10 @@ final class LogPage {
 					),
 					$deleted_count
 				),
-				'body'    => __( 'These are products or categories you deleted. The Redirect & 404 Manager app redirects a deleted item automatically — to its parent category or your homepage — the moment it is removed, so you never hand-fix them.', 'forest-valley-redirect-404-helper-for-ecwid' ),
+				'body'    => __( 'These are products or categories you deleted. You can redirect each URL here with a free 301, or let the Redirect & 404 Manager app (paid) redirect deleted items automatically — to the parent category or your homepage — as soon as they are removed.', 'forest-valley-redirect-404-helper-for-ecwid' ),
 				'actions' => array(
 					array(
-						'label'  => __( 'Automate deleted redirects', 'forest-valley-redirect-404-helper-for-ecwid' ),
+						'label'  => __( 'Automate deleted redirects (paid app)', 'forest-valley-redirect-404-helper-for-ecwid' ),
 						'target' => DeepLink::TARGET_DELETED_REDIRECTS,
 					),
 				),
@@ -522,19 +523,19 @@ final class LogPage {
 			return array(
 				'key'     => 'log-storefront-layer',
 				'heading' => sprintf(
-					/* translators: %d: number of storefront-layer 404s WordPress cannot redirect. */
+					/* translators: %d: number of 404s on Ecwid product/category URLs. */
 					_n(
-						'You have %d storefront 404 WordPress cannot redirect',
-						'You have %d storefront 404s WordPress cannot redirect',
+						'You have %d 404 on an Ecwid store URL',
+						'You have %d 404s on Ecwid store URLs',
 						$storefront_count,
 						'forest-valley-redirect-404-helper-for-ecwid'
 					),
 					$storefront_count
 				),
-				'body'    => __( 'These product and category 404s happen inside the embedded store, in the visitor\'s browser — they never reach WordPress, so a WordPress-layer redirect cannot catch them. The Redirect & 404 Manager app redirects them at the storefront layer, where these URLs are handled.', 'forest-valley-redirect-404-helper-for-ecwid' ),
+				'body'    => __( 'Use "Create redirect" on each row to fix these URLs here with a free 301. The same products and categories can also be reached from links inside the embedded store, which load in the visitor\'s browser and never reach WordPress, so a WordPress redirect cannot catch those. The Redirect & 404 Manager app (paid) handles that in-store side.', 'forest-valley-redirect-404-helper-for-ecwid' ),
 				'actions' => array(
 					array(
-						'label'  => __( 'Open them in the app', 'forest-valley-redirect-404-helper-for-ecwid' ),
+						'label'  => __( 'Open them in the app (paid)', 'forest-valley-redirect-404-helper-for-ecwid' ),
 						'target' => DeepLink::TARGET_WP_REPORTED_404S,
 					),
 				),
