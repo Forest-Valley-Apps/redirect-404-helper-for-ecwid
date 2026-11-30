@@ -12,8 +12,10 @@ namespace ForestValley\RedirectHelper\Support;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * mbstring is an optional PHP extension that neither WordPress nor this plugin
- * requires, so every multibyte operation goes through here: it uses mbstring
+ * Multibyte string operations without a hard mbstring dependency.
+ *
+ * The mbstring extension is optional and neither WordPress nor this plugin
+ * requires it, so every multibyte operation goes through here: it uses mbstring
  * when the host has it and a PCRE-based UTF-8 fallback when it does not.
  */
 final class Text {
