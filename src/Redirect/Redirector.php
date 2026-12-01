@@ -320,11 +320,11 @@ final class Redirector {
 	 * The destination a match would be served as: the doubled slash collapsed
 	 * and, for a wildcard matched under a mount prefix, that prefix re-applied.
 	 *
-	 * @param array $match A match result from {@see RuleMatcher::match_path()}.
+	 * @param array $rule_match A match result from {@see RuleMatcher::match_path()}.
 	 * @return string|null The destination, or null when the rule has none.
 	 */
-	private function resolve_destination( array $match ): ?string {
-		if ( ! isset( $match['destination'] ) || ! is_string( $match['destination'] ) || '' === $match['destination'] ) {
+	private function resolve_destination( array $rule_match ): ?string {
+		if ( ! isset( $rule_match['destination'] ) || ! is_string( $rule_match['destination'] ) || '' === $rule_match['destination'] ) {
 			return null;
 		}
 
@@ -333,7 +333,7 @@ final class Redirector {
 		// rules are our own, not the parent's, and a `//` in a destination
 		// path is never what the merchant meant — collapse it. The lookbehind
 		// spares the scheme's `://` in absolute destinations.
-		$destination = (string) preg_replace( '#(?<!:)//+#', '/', $match['destination'] );
+		$destination = (string) preg_replace( '#(?<!:)//+#', '/', $rule_match['destination'] );
 
 		// A wildcard rule matches its prefix anywhere in the path (ported
 		// parity), and the matcher hands the part before it back as
@@ -346,7 +346,7 @@ final class Redirector {
 		// also hand back a `#!` base_path when a hash route matches a clean
 		// wildcard — unreachable from a server request (which never carries a
 		// fragment), but guarded so a Location header can never start with `#!`.
-		$base_path = (string) ( $match['base_path'] ?? '' );
+		$base_path = (string) ( $rule_match['base_path'] ?? '' );
 		// A destination starting with `/` is always site-relative (saved
 		// absolute URLs start with their scheme); a `://` later in it is text.
 		if ( '/' === substr( $base_path, 0, 1 ) && '/' === substr( $destination, 0, 1 ) ) {

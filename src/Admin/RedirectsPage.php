@@ -447,7 +447,7 @@ final class RedirectsPage {
 			case 'disabled':
 				return array( 'success', __( 'Redirect disabled.', 'forest-valley-redirect-404-helper-for-ecwid' ) );
 			case 'enable-loop':
-				return array( 'error', __( 'The redirect was not enabled: together with your other active redirects, it would send visitors in a loop. Disable or delete the other redirect first.', 'forest-valley-redirect-404-helper-for-ecwid' ) );
+				return array( 'error', __( 'The redirect was not enabled: it would send visitors in a loop, on its own or together with your other active redirects. Delete it and add it again with another destination, or disable or delete the other redirect first.', 'forest-valley-redirect-404-helper-for-ecwid' ) );
 			default:
 				return array( '', '' );
 		}

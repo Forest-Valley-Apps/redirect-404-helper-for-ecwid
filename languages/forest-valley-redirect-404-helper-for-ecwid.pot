@@ -414,7 +414,7 @@ msgid "Redirect disabled."
 msgstr ""
 
 #: src/Admin/RedirectsPage.php:450
-msgid "The redirect was not enabled: together with your other active redirects, it would send visitors in a loop. Disable or delete the other redirect first."
+msgid "The redirect was not enabled: it would send visitors in a loop, on its own or together with your other active redirects. Delete it and add it again with another destination, or disable or delete the other redirect first."
 msgstr ""
 
 #: src/Admin/RowLayer.php:92
