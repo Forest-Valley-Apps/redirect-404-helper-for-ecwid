@@ -64,10 +64,13 @@ final class BackendClient {
 	 *
 	 * The backend serves this with a 300s Redis TTL; the plugin holds it longer
 	 * because install state changes rarely and the CTA destination tolerates lag.
+	 * It must outlive the hourly refresh (WP-Cron fires late, on traffic), and by
+	 * enough that one failed refresh does not leave it empty: reports and hits
+	 * are sent only while this flag is cached as true.
 	 *
 	 * @var int
 	 */
-	private const APP_STATUS_CACHE_TTL = 3600;
+	private const APP_STATUS_CACHE_TTL = 10800;
 
 	/**
 	 * How long, in seconds, to cache the deleted-entity ids.

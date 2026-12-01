@@ -248,7 +248,7 @@ final class BackendClientTest extends TestCase {
 		// stays distinguishable from get_transient()'s missing-key `false`.
 		Functions\expect( 'set_transient' )
 			->once()
-			->with( 'fvrh404_app_status_' . self::STORE_ID, array( 'installed' => true ), 3600 );
+			->with( 'fvrh404_app_status_' . self::STORE_ID, array( 'installed' => true ), 10800 );
 
 		$this->assertTrue( $this->client()->get_app_installed() );
 	}
@@ -267,7 +267,7 @@ final class BackendClientTest extends TestCase {
 		// "Definitely not installed" is a real answer worth caching too.
 		Functions\expect( 'set_transient' )
 			->once()
-			->with( 'fvrh404_app_status_' . self::STORE_ID, array( 'installed' => false ), 3600 );
+			->with( 'fvrh404_app_status_' . self::STORE_ID, array( 'installed' => false ), 10800 );
 
 		$this->assertFalse( $this->client()->get_app_installed() );
 	}

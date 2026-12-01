@@ -108,7 +108,9 @@ final class Tasks {
 		if ( ( new ConnectionState() )->is_connected() ) {
 			$discovery = EcwidPluginDiscovery::discover();
 			if ( $discovery->has_store_id() ) {
-				BackendClient::for_store( $discovery->store_id() )->get_app_installed();
+				// Forced: a cache hit would skip the fetch and let the flag lapse
+				// before the next run, silently pausing reports in between.
+				BackendClient::for_store( $discovery->store_id() )->get_app_installed( true );
 			}
 		}
 

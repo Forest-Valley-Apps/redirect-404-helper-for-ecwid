@@ -28,6 +28,8 @@ final class RedirectsPageInputTest extends WpdbTestCase {
 		Functions\when( 'wp_unslash' )->returnArg();
 		Functions\when( 'wp_strip_all_tags' )->returnArg();
 		Functions\when( 'esc_url_raw' )->returnArg();
+		// The save-time destination check runs wp_sanitize_redirect().
+		Functions\when( 'wp_sanitize_redirect' )->returnArg();
 		Functions\when( 'current_user_can' )->justReturn( true );
 		Functions\when( 'check_admin_referer' )->justReturn( true );
 		Functions\when( 'admin_url' )->alias(
