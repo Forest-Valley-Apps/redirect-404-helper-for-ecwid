@@ -28,7 +28,7 @@ defined( 'ABSPATH' ) || exit;
  *  - Installed:  `https://my.ecwid.com/store/{storeId}#app:name=<slug>&app_state=<key>`
  *  - Not installed (listing): `https://my.ecwid.com/store/{storeId}#apps:view=app&name=<slug>`
  * The target key travels in Ecwid's `app_state` parameter; the slug is
- * `seo-redirect-manager` on prod, `seo-redirect-manager-dev` on dev/staging.
+ * `seo-redirect-manager` (filterable through `fvrh404_paid_app_slug`).
  *
  * Optionally, {@see self::url_for()} carries a **source path** — the exact 404
  * the merchant clicked — so the app can pre-fill its redirect editor with it
@@ -113,13 +113,6 @@ final class DeepLink {
 	 * @var string
 	 */
 	public const SLUG_PROD = 'seo-redirect-manager';
-
-	/**
-	 * Dev/staging app slug.
-	 *
-	 * @var string
-	 */
-	public const SLUG_DEV = 'seo-redirect-manager-dev';
 
 	/**
 	 * Deep-link template for opening the installed app on a target screen.

@@ -119,8 +119,11 @@ final class NotFoundCapture {
 			return;
 		}
 
-		$referrer = esc_url_raw( (string) wp_get_raw_referer() );
-		$entity   = $this->classifier->classify( $path );
+		// wp_get_raw_referer() returns `_wp_http_referer` from the request when
+		// set, and a visitor can send it as an array.
+		$raw_referrer = wp_get_raw_referer();
+		$referrer     = is_string( $raw_referrer ) ? esc_url_raw( $raw_referrer ) : '';
+		$entity       = $this->classifier->classify( $path );
 
 		$this->log->record( $path, $referrer, $entity['type'], (int) $entity['id'] );
 

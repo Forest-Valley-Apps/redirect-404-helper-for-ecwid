@@ -16,14 +16,16 @@ use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Covers rules parsing/caching, the deleted-entities and app-status
- * tri-states, and the fire-and-forget report calls.
+ * Covers the deleted-entities and app-status tri-states and the
+ * fire-and-forget report calls.
  */
 final class BackendClientTest extends TestCase {
 
 	use MockeryPHPUnitIntegration;
 
 	private const STORE_ID = 130416012;
+
+	private const BASE_URL = 'https://redirect-manager-dev.up.railway.app';
 
 	protected function setUp(): void {
 		parent::setUp();
@@ -60,205 +62,14 @@ final class BackendClientTest extends TestCase {
 	}
 
 	private function client(): BackendClient {
-		return new BackendClient( self::STORE_ID, BackendClient::STAGING_BASE_URL );
+		return new BackendClient( self::STORE_ID, self::BASE_URL );
 	}
 
-	private function rules_response( string $json ): array {
+	private function json_response( string $json ): array {
 		return array(
 			'code' => 200,
 			'body' => $json,
 		);
-	}
-
-	public function test_get_rules_parses_and_caches_full_ruleset(): void {
-		Functions\when( 'get_transient' )->justReturn( false );
-
-		$json = wp_json_encode_stub(
-			array(
-				'v'        => 2,
-				'storeUrl' => 'https://store.example',
-				'baseUrl'  => 'https://redirect-manager-dev.up.railway.app',
-				'exact'    => array(
-					array(
-						'source'      => '/old',
-						'destination' => '/new',
-						'active'      => true,
-					),
-				),
-				'wildcard' => array(
-					array(
-						'source'      => '/blog/*',
-						'destination' => '/news/*',
-						'active'      => true,
-					),
-				),
-			)
-		);
-
-		Functions\expect( 'wp_remote_get' )
-			->once()
-			->with(
-				'https://redirect-manager-dev.up.railway.app/api/storefront/rules/' . self::STORE_ID,
-				\Mockery::type( 'array' )
-			)
-			->andReturn( $this->rules_response( $json ) );
-
-		Functions\expect( 'set_transient' )
-			->once()
-			->with( 'fvrh404_rules_' . self::STORE_ID, \Mockery::type( 'array' ), 900 );
-
-		$rules = $this->client()->get_rules();
-
-		$this->assertSame( 2, $rules['v'] );
-		$this->assertCount( 1, $rules['exact'] );
-		$this->assertCount( 1, $rules['wildcard'] );
-		$this->assertSame( '/old', $rules['exact'][0]['source'] );
-		$this->assertSame( 'https://store.example', $rules['storeUrl'] );
-		$this->assertSame( 'https://redirect-manager-dev.up.railway.app', $rules['baseUrl'] );
-	}
-
-	public function test_get_rules_returns_cached_value_without_http(): void {
-		$cached = array(
-			'v'        => 2,
-			'exact'    => array(),
-			'wildcard' => array(),
-		);
-		Functions\when( 'get_transient' )->justReturn( $cached );
-
-		// If the cache is honoured, no HTTP call must happen.
-		Functions\expect( 'wp_remote_get' )->never();
-
-		$this->assertSame( $cached, $this->client()->get_rules() );
-	}
-
-	public function test_force_refresh_bypasses_cache_and_refetches(): void {
-		// get_transient must not even be consulted on a forced refresh.
-		Functions\expect( 'get_transient' )->never();
-		Functions\when( 'set_transient' )->justReturn( true );
-
-		$json = wp_json_encode_stub(
-			array(
-				'v'        => 2,
-				'exact'    => array(),
-				'wildcard' => array(),
-			)
-		);
-		Functions\expect( 'wp_remote_get' )->once()->andReturn( $this->rules_response( $json ) );
-
-		$rules = $this->client()->refresh_rules();
-
-		$this->assertSame( array(), $rules['exact'] );
-	}
-
-	public function test_get_rules_returns_empty_and_does_not_cache_on_wp_error(): void {
-		Functions\when( 'get_transient' )->justReturn( false );
-		Functions\when( 'is_wp_error' )->justReturn( true );
-		Functions\when( 'wp_remote_get' )->justReturn( 'an-error' );
-
-		// A failed fetch must not be cached, so the next call can retry.
-		Functions\expect( 'set_transient' )->never();
-
-		$rules = $this->client()->get_rules();
-
-		$this->assertSame( 2, $rules['v'] );
-		$this->assertSame( array(), $rules['exact'] );
-		$this->assertSame( array(), $rules['wildcard'] );
-	}
-
-	public function test_get_rules_returns_empty_on_non_200(): void {
-		Functions\when( 'get_transient' )->justReturn( false );
-		Functions\when( 'wp_remote_get' )->justReturn(
-			array(
-				'code' => 503,
-				'body' => 'service unavailable',
-			)
-		);
-		Functions\expect( 'set_transient' )->never();
-
-		$this->assertSame( array(), $this->client()->get_rules()['exact'] );
-	}
-
-	public function test_get_rules_returns_empty_on_malformed_json(): void {
-		Functions\when( 'get_transient' )->justReturn( false );
-		Functions\when( 'wp_remote_get' )->justReturn( $this->rules_response( '{not-json' ) );
-		Functions\expect( 'set_transient' )->never();
-
-		$this->assertSame( array(), $this->client()->get_rules()['wildcard'] );
-	}
-
-	public function test_get_rules_treats_overflow_marker_as_empty(): void {
-		Functions\when( 'get_transient' )->justReturn( false );
-		Functions\when( 'set_transient' )->justReturn( true );
-
-		$json = wp_json_encode_stub(
-			array(
-				'v'        => 2,
-				'overflow' => true,
-				'hash'     => 'abc123',
-				'endpoint' => 'https://redirect-manager-dev.up.railway.app/api/storefront/rules/' . self::STORE_ID,
-			)
-		);
-		Functions\when( 'wp_remote_get' )->justReturn( $this->rules_response( $json ) );
-
-		$rules = $this->client()->get_rules();
-
-		$this->assertSame( array(), $rules['exact'] );
-		$this->assertSame( array(), $rules['wildcard'] );
-	}
-
-	public function test_clear_rules_cache_deletes_the_transient(): void {
-		Functions\expect( 'delete_transient' )
-			->once()
-			->with( 'fvrh404_rules_' . self::STORE_ID );
-
-		$this->client()->clear_rules_cache();
-	}
-
-	public function test_ping_true_on_valid_ruleset_primes_cache_without_reading_it(): void {
-		$json = wp_json_encode_stub(
-			array(
-				'v'        => 2,
-				'exact'    => array(),
-				'wildcard' => array(),
-			)
-		);
-		Functions\when( 'wp_remote_get' )->justReturn( $this->rules_response( $json ) );
-
-		// A ping never reads the cache (a cached copy must not mask a dead
-		// backend) but primes it on success so no second fetch is needed.
-		Functions\expect( 'get_transient' )->never();
-		Functions\expect( 'set_transient' )
-			->once()
-			->with( 'fvrh404_rules_' . self::STORE_ID, \Mockery::type( 'array' ), 900 );
-
-		$this->assertTrue( $this->client()->ping() );
-	}
-
-	public function test_ping_false_on_non_200(): void {
-		Functions\when( 'wp_remote_get' )->justReturn(
-			array(
-				'code' => 404,
-				'body' => 'not found',
-			)
-		);
-
-		// A failed ping must not cache anything.
-		Functions\expect( 'set_transient' )->never();
-
-		$this->assertFalse( $this->client()->ping() );
-	}
-
-	public function test_ping_false_on_wp_error(): void {
-		Functions\when( 'is_wp_error' )->justReturn( true );
-		Functions\when( 'wp_remote_get' )->justReturn( 'an-error' );
-
-		$this->assertFalse( $this->client()->ping() );
-	}
-
-	public function test_ping_false_on_malformed_json(): void {
-		Functions\when( 'wp_remote_get' )->justReturn( $this->rules_response( '{not-json' ) );
-
-		$this->assertFalse( $this->client()->ping() );
 	}
 
 	public function test_get_deleted_entities_parses_and_caches_tracked_store(): void {
@@ -278,7 +89,7 @@ final class BackendClientTest extends TestCase {
 				'https://redirect-manager-dev.up.railway.app/api/storefront/deleted/' . self::STORE_ID,
 				\Mockery::type( 'array' )
 			)
-			->andReturn( $this->rules_response( $json ) );
+			->andReturn( $this->json_response( $json ) );
 
 		Functions\expect( 'set_transient' )
 			->once()
@@ -316,7 +127,7 @@ final class BackendClientTest extends TestCase {
 				'categories' => array(),
 			)
 		);
-		Functions\expect( 'wp_remote_get' )->once()->andReturn( $this->rules_response( $json ) );
+		Functions\expect( 'wp_remote_get' )->once()->andReturn( $this->json_response( $json ) );
 
 		$result = $this->client()->get_deleted_entities( true );
 
@@ -391,7 +202,7 @@ final class BackendClientTest extends TestCase {
 
 	public function test_get_deleted_entities_null_on_malformed_json(): void {
 		Functions\when( 'get_transient' )->justReturn( false );
-		Functions\when( 'wp_remote_get' )->justReturn( $this->rules_response( '{not-json' ) );
+		Functions\when( 'wp_remote_get' )->justReturn( $this->json_response( '{not-json' ) );
 		Functions\expect( 'set_transient' )->never();
 
 		$this->assertNull( $this->client()->get_deleted_entities() );
@@ -400,7 +211,7 @@ final class BackendClientTest extends TestCase {
 	public function test_get_deleted_entities_null_on_missing_id_lists(): void {
 		Functions\when( 'get_transient' )->justReturn( false );
 		Functions\when( 'wp_remote_get' )->justReturn(
-			$this->rules_response( wp_json_encode_stub( array( 'v' => 1 ) ) )
+			$this->json_response( wp_json_encode_stub( array( 'v' => 1 ) ) )
 		);
 		Functions\expect( 'set_transient' )->never();
 
@@ -431,7 +242,7 @@ final class BackendClientTest extends TestCase {
 				'https://redirect-manager-dev.up.railway.app/api/storefront/app-status/' . self::STORE_ID,
 				\Mockery::type( 'array' )
 			)
-			->andReturn( $this->rules_response( $json ) );
+			->andReturn( $this->json_response( $json ) );
 
 		// The flag is cached wrapped in an array, so a cached definite `false`
 		// stays distinguishable from get_transient()'s missing-key `false`.
@@ -451,7 +262,7 @@ final class BackendClientTest extends TestCase {
 				'installed' => false,
 			)
 		);
-		Functions\when( 'wp_remote_get' )->justReturn( $this->rules_response( $json ) );
+		Functions\when( 'wp_remote_get' )->justReturn( $this->json_response( $json ) );
 
 		// "Definitely not installed" is a real answer worth caching too.
 		Functions\expect( 'set_transient' )
@@ -482,7 +293,7 @@ final class BackendClientTest extends TestCase {
 				'installed' => true,
 			)
 		);
-		Functions\expect( 'wp_remote_get' )->once()->andReturn( $this->rules_response( $json ) );
+		Functions\expect( 'wp_remote_get' )->once()->andReturn( $this->json_response( $json ) );
 
 		$this->assertTrue( $this->client()->get_app_installed( true ) );
 	}
@@ -534,7 +345,7 @@ final class BackendClientTest extends TestCase {
 
 	public function test_get_app_installed_null_on_malformed_json(): void {
 		Functions\when( 'get_transient' )->justReturn( false );
-		Functions\when( 'wp_remote_get' )->justReturn( $this->rules_response( '{not-json' ) );
+		Functions\when( 'wp_remote_get' )->justReturn( $this->json_response( '{not-json' ) );
 		Functions\expect( 'set_transient' )->never();
 
 		$this->assertNull( $this->client()->get_app_installed() );
@@ -543,11 +354,43 @@ final class BackendClientTest extends TestCase {
 	public function test_get_app_installed_null_on_missing_installed_key(): void {
 		Functions\when( 'get_transient' )->justReturn( false );
 		Functions\when( 'wp_remote_get' )->justReturn(
-			$this->rules_response( wp_json_encode_stub( array( 'v' => 1 ) ) )
+			$this->json_response( wp_json_encode_stub( array( 'v' => 1 ) ) )
 		);
 		Functions\expect( 'set_transient' )->never();
 
 		$this->assertNull( $this->client()->get_app_installed() );
+	}
+
+	public function test_get_app_installed_null_on_non_boolean_installed(): void {
+		// Reports are sent only on `true`: a string must not be cast to it.
+		Functions\when( 'get_transient' )->justReturn( false );
+		Functions\expect( 'set_transient' )->never();
+		Functions\when( 'wp_remote_get' )->justReturn(
+			$this->json_response(
+				wp_json_encode_stub(
+					array(
+						'v'         => 1,
+						'installed' => 'false',
+					)
+				)
+			)
+		);
+
+		$this->assertNull( $this->client()->get_app_installed() );
+	}
+
+	public function test_peek_app_installed_null_on_non_boolean_cached_flag(): void {
+		Functions\when( 'get_transient' )->justReturn( array( 'installed' => 'yes' ) );
+
+		$this->assertNull( $this->client()->peek_app_installed() );
+	}
+
+	public function test_clear_app_status_cache_deletes_the_transient(): void {
+		Functions\expect( 'delete_transient' )
+			->once()
+			->with( 'fvrh404_app_status_' . self::STORE_ID );
+
+		$this->client()->clear_app_status_cache();
 	}
 
 	public function test_peek_app_installed_null_on_bare_false_transient(): void {

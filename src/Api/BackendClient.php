@@ -16,20 +16,13 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Thin client over the hosted Redirect & 404 Manager backend.
  *
- * Talks to the five **public** read/report endpoints only — never the
+ * Talks to the four **public** read/report endpoints only — never the
  * privileged admin write API (those endpoints sit behind Ecwid-iframe auth):
- *  - `GET  /api/storefront/rules/:storeId`      — the resolved redirect ruleset.
  *  - `GET  /api/storefront/deleted/:storeId`    — webhook-sourced deleted entity ids.
- *  - `GET  /api/storefront/app-status/:storeId` — is the paid app installed (deep-link vs. listing).
+ *  - `GET  /api/storefront/app-status/:storeId` — is the paid app installed (gates
+ *    the reports; deep-link vs. listing).
  *  - `POST /api/storefront/404`                 — report a captured 404.
  *  - `POST /api/storefront/hit`                 — report a redirect hit.
- *
- * The rules endpoint always serves the **full** ruleset inline
- * (`{ v, exact, wildcard, storeUrl?, baseUrl? }`); the backend resolves the
- * 256KB "overflow" marker server-side, so this client never has to follow an
- * overflow `endpoint`. The empty/no-rules answer is `{ v:2, exact:[], wildcard:[] }`.
- * Should an overflow-shaped body ever arrive (defensive), it is treated as
- * "no inline rules" rather than parsed as a ruleset.
  *
  * The two report calls are fire-and-forget: non-blocking with a short timeout
  * so a slow or erroring backend can never delay a page render.
@@ -42,27 +35,6 @@ final class BackendClient {
 	 * @var string
 	 */
 	public const PROD_BASE_URL = 'https://redirect-manager-prod.up.railway.app';
-
-	/**
-	 * Staging backend base URL.
-	 *
-	 * @var string
-	 */
-	public const STAGING_BASE_URL = 'https://redirect-manager-dev.up.railway.app';
-
-	/**
-	 * Transient key prefix for the cached ruleset (store id is appended).
-	 *
-	 * @var string
-	 */
-	private const RULES_TRANSIENT_PREFIX = 'fvrh404_rules_';
-
-	/**
-	 * How long, in seconds, to cache a fetched ruleset.
-	 *
-	 * @var int
-	 */
-	private const RULES_CACHE_TTL = 900;
 
 	/**
 	 * Transient key prefix for the cached deleted-entity ids (store id appended).
@@ -101,18 +73,19 @@ final class BackendClient {
 	 * How long, in seconds, to cache the deleted-entity ids.
 	 *
 	 * Deletions are rare events and the verdict checker tolerates lag, so this
-	 * is cached longer than the ruleset.
+	 * is cached for an hour.
 	 *
 	 * @var int
 	 */
 	private const DELETED_CACHE_TTL = 3600;
 
 	/**
-	 * Timeout, in seconds, for the (blocking) rules fetch.
+	 * Timeout, in seconds, for the blocking lookups (deleted ids, app status),
+	 * which run only from the background task and explicit admin actions.
 	 *
 	 * @var int
 	 */
-	private const RULES_TIMEOUT = 5;
+	private const FETCH_TIMEOUT = 5;
 
 	/**
 	 * Timeout, in seconds, for the fire-and-forget report calls.
@@ -178,88 +151,12 @@ final class BackendClient {
 	}
 
 	/**
-	 * Fetch the resolved redirect ruleset for this store.
-	 *
-	 * The result is cached in a transient; on any transport/parse error the
-	 * empty fallback is returned and **not** cached, so the next call retries.
-	 *
-	 * @param bool $force_refresh Bypass and refresh the transient cache.
-	 * @return array{v:int,exact:array<int,array<string,mixed>>,wildcard:array<int,array<string,mixed>>,storeUrl?:string,baseUrl?:string}
-	 */
-	public function get_rules( bool $force_refresh = false ): array {
-		$cache_key = $this->rules_transient_key();
-
-		if ( ! $force_refresh ) {
-			$cached = get_transient( $cache_key );
-			if ( is_array( $cached ) ) {
-				return $cached;
-			}
-		}
-
-		$rules = $this->fetch_rules();
-		if ( null === $rules ) {
-			// Transport or parse failure: serve empty, do not cache, retry next time.
-			return $this->empty_rules();
-		}
-
-		set_transient( $cache_key, $rules, self::RULES_CACHE_TTL );
-
-		return $rules;
-	}
-
-	/**
-	 * Probe whether the backend is answering for this store right now.
-	 *
-	 * Unlike {@see self::get_rules()} — which returns the empty fallback for both
-	 * a transport failure and a genuinely rule-less store, and so can't tell them
-	 * apart — this performs an uncached fetch and reports whether the backend
-	 * actually answered with a valid ruleset (HTTP 200 + parseable shape).
-	 *
-	 * Note: the backend serves an empty ruleset for *any* well-formed store id —
-	 * including ones it has never seen — so a true result proves the service is
-	 * reachable and answering, not that the store is registered there.
-	 *
-	 * On success the fetched ruleset is stored in the transient cache, so a
-	 * connect/refresh flow needs no second fetch. The cache is never read.
-	 *
-	 * @return bool True when the rules endpoint answered with a valid ruleset.
-	 */
-	public function ping(): bool {
-		$rules = $this->fetch_rules();
-		if ( null === $rules ) {
-			return false;
-		}
-
-		set_transient( $this->rules_transient_key(), $rules, self::RULES_CACHE_TTL );
-
-		return true;
-	}
-
-	/**
-	 * Force a fresh fetch of the ruleset, replacing the cached copy.
-	 *
-	 * @return array<string,mixed>
-	 */
-	public function refresh_rules(): array {
-		return $this->get_rules( true );
-	}
-
-	/**
-	 * Delete the cached ruleset for this store.
-	 *
-	 * @return void
-	 */
-	public function clear_rules_cache(): void {
-		delete_transient( $this->rules_transient_key() );
-	}
-
-	/**
 	 * Fetch the webhook-sourced deleted-entity ids for this store.
 	 *
 	 * The hosted app receives Ecwid `*.deleted` webhooks for every store that
 	 * installed it, which is the authoritative deleted-vs-never-existed signal
 	 * the public catalog API cannot provide. This endpoint is public read-only,
-	 * like the ruleset.
+	 * like the app status.
 	 *
 	 * The answer is a tri-state, so the verdict checker can stay honest:
 	 *  - `tracked === true`  — the store is known to the backend; `products` /
@@ -351,7 +248,16 @@ final class BackendClient {
 	public function peek_app_installed(): ?bool {
 		$cached = get_transient( $this->app_status_transient_key() );
 
-		return ( is_array( $cached ) && isset( $cached['installed'] ) ) ? (bool) $cached['installed'] : null;
+		return ( is_array( $cached ) && isset( $cached['installed'] ) && is_bool( $cached['installed'] ) ) ? $cached['installed'] : null;
+	}
+
+	/**
+	 * Delete the cached app-installed flag for this store.
+	 *
+	 * @return void
+	 */
+	public function clear_app_status_cache(): void {
+		delete_transient( $this->app_status_transient_key() );
 	}
 
 	/**
@@ -456,71 +362,6 @@ final class BackendClient {
 	}
 
 	/**
-	 * Fetch and parse the ruleset from the backend, bypassing the cache.
-	 *
-	 * The single source of the rules request shape — both {@see self::get_rules()}
-	 * and {@see self::ping()} go through here.
-	 *
-	 * @return array<string,mixed>|null Null on any transport/status/parse error.
-	 */
-	private function fetch_rules(): ?array {
-		$response = wp_remote_get(
-			$this->rules_url(),
-			array(
-				'timeout' => self::RULES_TIMEOUT,
-			)
-		);
-
-		return $this->parse_rules_response( $response );
-	}
-
-	/**
-	 * Parse and validate a rules HTTP response into a ruleset array.
-	 *
-	 * @param array|\WP_Error $response Result of {@see wp_remote_get()}.
-	 * @return array<string,mixed>|null Null on any transport/status/parse error.
-	 */
-	private function parse_rules_response( $response ): ?array {
-		if ( is_wp_error( $response ) ) {
-			return null;
-		}
-
-		if ( 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
-			return null;
-		}
-
-		$decoded = json_decode( (string) wp_remote_retrieve_body( $response ), true );
-		if ( ! is_array( $decoded ) ) {
-			return null;
-		}
-
-		// Defensive: an overflow marker carries no inline rules — treat as empty.
-		if ( ! empty( $decoded['overflow'] ) ) {
-			return $this->empty_rules();
-		}
-
-		if ( ! isset( $decoded['exact'] ) || ! is_array( $decoded['exact'] )
-			|| ! isset( $decoded['wildcard'] ) || ! is_array( $decoded['wildcard'] ) ) {
-			return null;
-		}
-
-		$rules = array(
-			'v'        => isset( $decoded['v'] ) && is_scalar( $decoded['v'] ) ? (int) $decoded['v'] : 2,
-			'exact'    => array_values( $decoded['exact'] ),
-			'wildcard' => array_values( $decoded['wildcard'] ),
-		);
-
-		if ( isset( $decoded['storeUrl'] ) && is_scalar( $decoded['storeUrl'] ) ) {
-			$rules['storeUrl'] = (string) $decoded['storeUrl'];
-		}
-		if ( isset( $decoded['baseUrl'] ) && is_scalar( $decoded['baseUrl'] ) ) {
-			$rules['baseUrl'] = (string) $decoded['baseUrl'];
-		}
-
-		return $rules;
-	}
-
-	/**
 	 * Fetch and parse the deleted-entity ids from the backend, bypassing the cache.
 	 *
 	 * @return array{tracked:bool,products:array<int,int>,categories:array<int,int>}|null
@@ -530,7 +371,7 @@ final class BackendClient {
 		$response = wp_remote_get(
 			$this->deleted_url(),
 			array(
-				'timeout' => self::RULES_TIMEOUT,
+				'timeout' => self::FETCH_TIMEOUT,
 			)
 		);
 
@@ -587,7 +428,7 @@ final class BackendClient {
 		$response = wp_remote_get(
 			$this->app_status_url(),
 			array(
-				'timeout' => self::RULES_TIMEOUT,
+				'timeout' => self::FETCH_TIMEOUT,
 			)
 		);
 
@@ -603,11 +444,13 @@ final class BackendClient {
 		}
 
 		$decoded = json_decode( (string) wp_remote_retrieve_body( $response ), true );
-		if ( ! is_array( $decoded ) || ! array_key_exists( 'installed', $decoded ) ) {
+		// Only a real JSON boolean counts: reports are sent only on `true`, so a
+		// string such as "false" must stay indeterminate rather than cast to true.
+		if ( ! is_array( $decoded ) || ! isset( $decoded['installed'] ) || ! is_bool( $decoded['installed'] ) ) {
 			return null;
 		}
 
-		return (bool) $decoded['installed'];
+		return $decoded['installed'];
 	}
 
 	/**
@@ -629,28 +472,6 @@ final class BackendClient {
 	}
 
 	/**
-	 * The empty/no-rules fallback, shaped like the backend's own empty answer.
-	 *
-	 * @return array{v:int,exact:array<int,mixed>,wildcard:array<int,mixed>}
-	 */
-	private function empty_rules(): array {
-		return array(
-			'v'        => 2,
-			'exact'    => array(),
-			'wildcard' => array(),
-		);
-	}
-
-	/**
-	 * Full URL of the rules endpoint for this store.
-	 *
-	 * @return string
-	 */
-	private function rules_url(): string {
-		return $this->base_url . '/api/storefront/rules/' . $this->store_id;
-	}
-
-	/**
 	 * Full URL of the deleted-entities endpoint for this store.
 	 *
 	 * @return string
@@ -666,15 +487,6 @@ final class BackendClient {
 	 */
 	private function app_status_url(): string {
 		return $this->base_url . '/api/storefront/app-status/' . $this->store_id;
-	}
-
-	/**
-	 * Transient key for this store's cached ruleset.
-	 *
-	 * @return string
-	 */
-	private function rules_transient_key(): string {
-		return self::RULES_TRANSIENT_PREFIX . $this->store_id;
 	}
 
 	/**

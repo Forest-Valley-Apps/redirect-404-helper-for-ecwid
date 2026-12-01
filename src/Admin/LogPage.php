@@ -456,7 +456,13 @@ final class LogPage {
 	 * @return void
 	 */
 	private function render_upgrade_cta(): void {
-		$deleted = $this->log->count( array( 'verdict' => VerdictChecker::VERDICT_DELETED ) );
+		// Only rows still serving a 404: a path already fixed with a 301 is done.
+		$deleted = $this->log->count(
+			array(
+				'verdict' => VerdictChecker::VERDICT_DELETED,
+				'status'  => NotFoundLog::STATUS_NEW,
+			)
+		);
 
 		$spec = self::upgrade_cta_spec(
 			$deleted,
@@ -471,14 +477,20 @@ final class LogPage {
 	}
 
 	/**
-	 * How many logged 404s are storefront-layer (Ecwid product/category routes).
+	 * How many logged 404s are storefront-layer (Ecwid product/category routes)
+	 * and still serving a 404 (not yet fixed with a 301).
 	 *
 	 * @return int
 	 */
 	private function storefront_layer_count(): int {
 		$count = 0;
 		foreach ( RowLayer::storefront_classifications() as $classification ) {
-			$count += $this->log->count( array( 'classification' => $classification ) );
+			$count += $this->log->count(
+				array(
+					'classification' => $classification,
+					'status'         => NotFoundLog::STATUS_NEW,
+				)
+			);
 		}
 
 		return $count;
@@ -491,7 +503,7 @@ final class LogPage {
 	 * are unit-testable without a render. Deleted verdicts win over a plain
 	 * storefront count because the app can *automate* those specifically.
 	 *
-	 * @param int $deleted_count    Rows with a "deleted" catalog verdict.
+	 * @param int $deleted_count    Unredirected rows with a "deleted" catalog verdict.
 	 * @param int $storefront_count Storefront-layer rows (product + category).
 	 * @return array{key:string,heading:string,body:string,actions:array<int,array{label:string,target:string}>}|null
 	 */
@@ -500,10 +512,10 @@ final class LogPage {
 			return array(
 				'key'     => 'log-deleted-redirects',
 				'heading' => sprintf(
-					/* translators: %d: number of deleted products/categories still returning 404s. */
+					/* translators: %d: number of 404 URLs of deleted products or categories that have no redirect yet. */
 					_n(
-						'%d deleted product is still returning 404s',
-						'%d deleted products are still returning 404s',
+						'%d URL of a deleted product or category is still returning a 404',
+						'%d URLs of deleted products or categories are still returning 404s',
 						$deleted_count,
 						'forest-valley-redirect-404-helper-for-ecwid'
 					),

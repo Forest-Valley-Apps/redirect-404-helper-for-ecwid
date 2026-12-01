@@ -52,7 +52,7 @@ final class LogPageCtaTest extends TestCase {
 		$this->assertNotNull( $spec );
 		$this->assertSame( 'log-deleted-redirects', $spec['key'] );
 		$this->assertSame( DeepLink::TARGET_DELETED_REDIRECTS, $spec['actions'][0]['target'] );
-		$this->assertSame( '3 deleted products are still returning 404s', $spec['heading'] );
+		$this->assertSame( '3 URLs of deleted products or categories are still returning 404s', $spec['heading'] );
 	}
 
 	public function test_storefront_count_routes_to_wp_reported_404s(): void {
@@ -66,7 +66,7 @@ final class LogPageCtaTest extends TestCase {
 
 	public function test_copy_is_singular_for_a_single_404(): void {
 		$this->assertSame(
-			'1 deleted product is still returning 404s',
+			'1 URL of a deleted product or category is still returning a 404',
 			LogPage::upgrade_cta_spec( 1, 0 )['heading']
 		);
 		$this->assertSame(

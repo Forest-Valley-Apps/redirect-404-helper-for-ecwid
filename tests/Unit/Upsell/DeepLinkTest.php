@@ -95,8 +95,9 @@ final class DeepLinkTest extends TestCase {
 		$this->assertFalse( $link->can_deep_link() );
 	}
 
-	public function test_dev_slug_is_substituted(): void {
-		$link = new DeepLink( self::STORE, DeepLink::SLUG_DEV, true, self::MARKET );
+	public function test_another_slug_is_substituted(): void {
+		// e.g. a dev build of the app, set through the fvrh404_paid_app_slug filter.
+		$link = new DeepLink( self::STORE, 'seo-redirect-manager-dev', true, self::MARKET );
 
 		$this->assertSame(
 			'https://my.ecwid.com/store/130416012#app:name=seo-redirect-manager-dev&app_state=migration-import',

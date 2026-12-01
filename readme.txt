@@ -62,9 +62,10 @@ The free plugin is complete for logging 404s and fixing them by hand with 301s, 
 at a time. The paid **Redirect & 404 Manager** app adds in-store (storefront)
 redirects, bulk URL mapping, migration imports, and automatic redirects for deleted
 products. The plugin links to the app from its own screens only. The larger
-upgrade boxes can be dismissed and stay dismissed; small links to the app stay in
-the page header, on Ecwid rows of the log, and on the Redirects screen. The plugin
-never changes your store.
+upgrade boxes can be dismissed and stay dismissed. Small links to the app always
+stay: a button at the top of the 404 Log, a link on each Ecwid row of the log, a
+note on the Redirects screen, and, once you connect, a link in the Settings banner.
+The Upgrade screen lists what the app adds. The plugin never changes your store.
 
 = Not affiliated with Ecwid =
 
@@ -145,13 +146,12 @@ operated by Forest Valley, the companion service of the paid Redirect & 404 Mana
   requested path, and its referrer. WordPress-page 404s are never sent.
 * **Redirect hit reports** — only while the paid app is installed, when one of your
   WordPress redirects fires: your store ID and the source path of that redirect.
-* **Connection check** — when you click Connect or Refresh: your store ID (the service
-  returns your store's redirect settings).
+* **App status** — when you click Connect or Refresh, and in the hourly background
+  task: your store ID, to check whether the paid app is installed (so reports are
+  sent only while it is, and the plugin's links open the app instead of its App
+  Market listing).
 * **Deletion history** — during catalog checks (the "Check catalog" button or the
   hourly background task): your store ID, to read the store's deletion history.
-* **App status** — in the hourly background task: your store ID, to check whether
-  the paid app is installed (so the plugin's links open the app instead of its
-  App Market listing).
 * **Why** — the reports feed your store's Redirect & 404 Manager dashboard (so
   without the app, none are sent), and the deletion history powers the
   "Deleted" / "Never existed" labels.

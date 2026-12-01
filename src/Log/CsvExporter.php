@@ -47,7 +47,11 @@ final class CsvExporter {
 	 * @return void
 	 */
 	public function write( $stream, iterable $rows ): void {
-		fputcsv( $stream, self::COLUMNS, ',', '"', '\\' );
+		// Empty escape character (PHP 7.4+): plain RFC 4180, where every `"` is
+		// doubled. With a backslash escape, a visitor-supplied backslash-quote is
+		// written undoubled, so spreadsheets end the quoted cell early and the
+		// rest of the value lands in a new cell that neutralize() never saw.
+		fputcsv( $stream, self::COLUMNS, ',', '"', '' );
 
 		foreach ( $rows as $row ) {
 			$line = array();
@@ -56,7 +60,7 @@ final class CsvExporter {
 				$line[] = self::neutralize( (string) ( $row[ $key ] ?? '' ) );
 			}
 
-			fputcsv( $stream, $line, ',', '"', '\\' );
+			fputcsv( $stream, $line, ',', '"', '' );
 		}
 	}
 

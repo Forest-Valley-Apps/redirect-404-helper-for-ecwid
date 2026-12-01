@@ -31,10 +31,11 @@ final class CsvExporterTest extends TestCase {
 
 		rewind( $stream );
 
-		$header = fgetcsv( $stream );
+		// Parse as a spreadsheet does: RFC 4180, no backslash escape.
+		$header = fgetcsv( $stream, 0, ',', '"', '' );
 		$parsed = array();
 
-		while ( false !== ( $line = fgetcsv( $stream ) ) ) {
+		while ( false !== ( $line = fgetcsv( $stream, 0, ',', '"', '' ) ) ) {
 			$parsed[] = array_combine( $header, $line );
 		}
 
@@ -110,6 +111,27 @@ final class CsvExporterTest extends TestCase {
 		$this->assertSame( "'-2+3", $parsed[1]['referrer'] );
 		$this->assertSame( "'\t=2+5", $parsed[2]['url_path'] );
 		$this->assertSame( "'\r@cmd", $parsed[2]['referrer'] );
+	}
+
+	public function test_backslash_quote_cannot_break_out_of_the_cell(): void {
+		// A visitor can request a 404 URL containing a backslash before a quote.
+		// With a backslash escape that quote is written undoubled, and a
+		// spreadsheet would close the cell there and start a new `=1+1` cell.
+		$value = '/x\\",=1+1';
+
+		$stream = fopen( 'php://temp', 'r+' );
+		( new CsvExporter() )->write( $stream, array( array( 'url_path' => $value ) ) );
+		rewind( $stream );
+		$raw = (string) stream_get_contents( $stream );
+		fclose( $stream );
+
+		$this->assertStringContainsString( '"/x\\"",=1+1"', $raw );
+
+		$parsed = $this->round_trip( array( array( 'url_path' => $value ) ) );
+
+		$this->assertCount( 1, $parsed );
+		$this->assertSame( $value, $parsed[0]['url_path'] );
+		$this->assertSame( '', $parsed[0]['classification'] );
 	}
 
 	public function test_missing_keys_become_empty_fields_and_order_is_stable(): void {

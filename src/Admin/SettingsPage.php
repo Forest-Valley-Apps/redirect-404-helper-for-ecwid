@@ -25,7 +25,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * Credentials are discovered live from the Ecwid plugin every request; this
  * screen only lets the merchant opt in (Connect), re-verify + refresh the cached
- * ruleset (Refresh), or opt out (Disconnect). Every action is capability- and
+ * app status (Refresh), or opt out (Disconnect). Every action is capability- and
  * nonce-guarded and follows the post/redirect/get pattern so a refresh of the
  * page never re-fires it.
  */
@@ -53,7 +53,7 @@ final class SettingsPage {
 	private const ACTION_CONNECT = 'fvrh404_connect';
 
 	/**
-	 * The admin-post action that re-verifies and refreshes the cached ruleset.
+	 * The admin-post action that re-verifies and refreshes the cached app status.
 	 *
 	 * @var string
 	 */
@@ -163,7 +163,7 @@ final class SettingsPage {
 	}
 
 	/**
-	 * Handle the Refresh action: re-verify and refresh the cached ruleset.
+	 * Handle the Refresh action: re-verify and refresh the cached app status.
 	 *
 	 * @return void
 	 */
@@ -176,9 +176,8 @@ final class SettingsPage {
 	 * Shared body of the Connect and Refresh actions: verify the discovered
 	 * connection, persist it, and redirect back with the outcome.
 	 *
-	 * The backend half of the verification already primes the cached ruleset on
-	 * success ({@see \ForestValley\RedirectHelper\Api\BackendClient::ping()}), so no
-	 * separate rules fetch is needed here.
+	 * A successful verification also refreshes the cached app-installed flag
+	 * ({@see \ForestValley\RedirectHelper\Connection\ConnectionVerifier::verify()}).
 	 *
 	 * @param string $success_notice Notice code to redirect with on success.
 	 * @return void
@@ -201,7 +200,7 @@ final class SettingsPage {
 	}
 
 	/**
-	 * Handle the Disconnect action: opt out and drop the cached ruleset.
+	 * Handle the Disconnect action: opt out and drop the cached app status.
 	 *
 	 * @return void
 	 */
@@ -210,7 +209,7 @@ final class SettingsPage {
 
 		$store_id = $this->state->store_id();
 		if ( $store_id > 0 ) {
-			$this->backend_for( $store_id )->clear_rules_cache();
+			$this->backend_for( $store_id )->clear_app_status_cache();
 		}
 
 		$this->state->mark_disconnected();
@@ -303,6 +302,10 @@ final class SettingsPage {
 		// merchant can even connect.
 		if ( EcwidPluginDiscovery::STATUS_READY === $discovery->status() ) {
 			if ( $connected ) {
+				$deep_link = DeepLink::from_environment();
+				$link_text = $deep_link->can_deep_link()
+					? __( 'Open the dashboard (paid app)', 'forest-valley-redirect-404-helper-for-ecwid' )
+					: __( 'Get the Redirect & 404 Manager app (paid)', 'forest-valley-redirect-404-helper-for-ecwid' );
 				printf(
 					'<div class="fvrh404-layer-banner">'
 						. '<img class="fvrh404-layer-banner__logo" src="%1$s" alt="" width="40" height="20" />'
@@ -311,8 +314,8 @@ final class SettingsPage {
 						. '</p></div>',
 					esc_url( AppButton::logo_url() ),
 					esc_html__( 'Your store is connected. While the paid Redirect & 404 Manager app is installed, your Ecwid 404s and WordPress redirect hits are sent to its dashboard. Use Refresh to re-verify the connection, or Disconnect to stop sending data.', 'forest-valley-redirect-404-helper-for-ecwid' ),
-					esc_url( DeepLink::from_environment()->url_for( DeepLink::TARGET_HOME ) ),
-					esc_html__( 'Open the dashboard (paid app)', 'forest-valley-redirect-404-helper-for-ecwid' )
+					esc_url( $deep_link->url_for( DeepLink::TARGET_HOME ) ),
+					esc_html( $link_text )
 				);
 			} else {
 				printf(
@@ -325,7 +328,7 @@ final class SettingsPage {
 				printf(
 					'<p class="description">%1$s</p><ul class="ul-disc"><li>%2$s %3$s</li><li>%4$s %5$s</li></ul>',
 					esc_html__( 'Clicking Connect sends data to two external services. Nothing is sent before you click it, and Disconnect stops it:', 'forest-valley-redirect-404-helper-for-ecwid' ),
-					esc_html__( 'The Redirect & 404 Manager service by Forest Valley receives your store ID for the connection, catalog, and app-status checks. Only while the paid app is installed, it also receives the path and referrer of 404s on Ecwid store URLs and the source path of your WordPress redirects when they fire.', 'forest-valley-redirect-404-helper-for-ecwid' ),
+					esc_html__( 'The Redirect & 404 Manager service by Forest Valley receives your store ID, to check whether the paid app is installed and to read your store\'s deletion history for catalog checks. Only while the paid app is installed, it also receives the path and referrer of 404s on Ecwid store URLs and the source path of your WordPress redirects when they fire.', 'forest-valley-redirect-404-helper-for-ecwid' ),
 					wp_kses_post( self::service_links( 'https://apps.fv.dev/terms/', 'https://apps.fv.dev/privacy/' ) ),
 					esc_html__( 'The Ecwid API (Lightspeed) receives read-only lookups of the product and category IDs in your 404 log, using your store\'s public storefront token.', 'forest-valley-redirect-404-helper-for-ecwid' ),
 					wp_kses_post( self::service_links( 'https://www.lightspeedhq.com/legal/lightspeed-service-agreement/', 'https://www.lightspeedhq.com/legal/privacy-policy/' ) )
@@ -449,8 +452,6 @@ final class SettingsPage {
 				return array( 'success', __( 'Disconnected from your Ecwid store.', 'forest-valley-redirect-404-helper-for-ecwid' ) );
 			case 'not-ready':
 				return array( 'warning', __( 'Your Ecwid store is not fully configured yet.', 'forest-valley-redirect-404-helper-for-ecwid' ) );
-			case 'verify-' . ConnectionVerifier::BACKEND_UNREACHABLE:
-				return array( 'error', __( 'The redirect service could not be reached. Try again shortly.', 'forest-valley-redirect-404-helper-for-ecwid' ) );
 			case 'verify-' . ConnectionVerifier::AUTH_FAILED:
 				return array( 'error', __( 'The Ecwid storefront token was rejected. Reconnect your store in the Ecwid plugin.', 'forest-valley-redirect-404-helper-for-ecwid' ) );
 			case 'verify-' . ConnectionVerifier::CATALOG_UNREACHABLE:

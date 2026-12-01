@@ -148,7 +148,7 @@ final class VerdictCheckerTest extends WpdbTestCase {
 
 		return new VerdictChecker(
 			new EcwidCatalogClient( self::STORE_ID, self::TOKEN ),
-			new BackendClient( self::STORE_ID, BackendClient::STAGING_BASE_URL ),
+			new BackendClient( self::STORE_ID, 'https://redirect-manager-dev.up.railway.app' ),
 			new NotFoundLog()
 		);
 	}
@@ -437,7 +437,7 @@ final class VerdictCheckerTest extends WpdbTestCase {
 
 		$checker = new VerdictChecker(
 			new EcwidCatalogClient( self::STORE_ID, self::TOKEN ),
-			new BackendClient( self::STORE_ID, BackendClient::STAGING_BASE_URL ),
+			new BackendClient( self::STORE_ID, 'https://redirect-manager-dev.up.railway.app' ),
 			new NotFoundLog()
 		);
 

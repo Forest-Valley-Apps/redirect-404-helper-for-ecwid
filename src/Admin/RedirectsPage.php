@@ -289,11 +289,11 @@ final class RedirectsPage {
 			__( 'These redirects are added one at a time, by hand. The Redirect & 404 Manager app maps old URLs to new ones in bulk and imports a migration map from Shopify, WooCommerce, or BigCommerce — the same work, without the per-URL effort.', 'forest-valley-redirect-404-helper-for-ecwid' ),
 			array(
 				array(
-					'label'  => __( 'Bulk-map URLs in the app', 'forest-valley-redirect-404-helper-for-ecwid' ),
+					'label'  => __( 'Bulk-map URLs (paid app)', 'forest-valley-redirect-404-helper-for-ecwid' ),
 					'target' => DeepLink::TARGET_BULK_MAPPING,
 				),
 				array(
-					'label'  => __( 'Import a migration', 'forest-valley-redirect-404-helper-for-ecwid' ),
+					'label'  => __( 'Import a migration (paid app)', 'forest-valley-redirect-404-helper-for-ecwid' ),
 					'target' => DeepLink::TARGET_MIGRATION_IMPORT,
 				),
 			)

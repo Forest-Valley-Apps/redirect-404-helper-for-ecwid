@@ -249,6 +249,17 @@ final class NotFoundCaptureTest extends WpdbTestCase {
 		$this->assertSame( 9, $args[4] );
 	}
 
+	public function test_array_referrer_is_logged_as_empty(): void {
+		Functions\when( 'is_404' )->justReturn( true );
+		$_SERVER['REQUEST_URI'] = '/missing';
+		// `?_wp_http_referer[]=x` makes wp_get_raw_referer() return an array.
+		Functions\when( 'wp_get_raw_referer' )->justReturn( array( 'x' ) );
+
+		( new NotFoundCapture() )->maybe_record();
+
+		$this->assertSame( '', $this->prepared[0]['args'][2] );
+	}
+
 	public function test_404_without_request_uri_is_ignored(): void {
 		Functions\when( 'is_404' )->justReturn( true );
 		unset( $_SERVER['REQUEST_URI'] );
@@ -269,6 +280,7 @@ final class NotFoundCaptureTest extends WpdbTestCase {
 		return array(
 			'app not installed'   => array( array( 'installed' => false ) ),
 			'app status unknown'  => array( false ),
+			'non-boolean flag'    => array( array( 'installed' => 'false' ) ),
 		);
 	}
 

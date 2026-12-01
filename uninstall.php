@@ -38,7 +38,7 @@ function fvrh404_uninstall_site() {
 
 	// 2. Delete the plugin's own options.
 	$options = array(
-		'fvrh404_connection',          // ConnectionState — store id/token + connect opt-in.
+		'fvrh404_connection',          // ConnectionState — connect opt-in, store id, verified time.
 		'fvrh404_cta_dismissed',       // UpgradeCta — dismissed in-context upgrade prompts.
 		'fvrh404_collision_dismissed', // CollisionScanner — dismissed collision set.
 		'fvrh404_db_version',          // Schema — installed DB schema version.
@@ -48,8 +48,9 @@ function fvrh404_uninstall_site() {
 	}
 
 	// 3. Delete every transient the plugin created (single-key + per-store
-	// prefixes: fvrh404_collisions, fvrh404_rules_*, fvrh404_deleted_*,
-	// fvrh404_app_status_*). Covers both the value and timeout rows.
+	// prefixes: fvrh404_collisions, fvrh404_deleted_*, fvrh404_app_status_*,
+	// and fvrh404_rules_* left by earlier versions). Covers both the value and
+	// timeout rows.
 	$wpdb->query(
 		"DELETE FROM `{$wpdb->options}`
 		 WHERE option_name LIKE '\_transient\_fvrh404\_%'

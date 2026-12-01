@@ -15,16 +15,17 @@ use ForestValley\RedirectHelper\Api\EcwidCatalogClient;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Confirms a connection actually works by exercising both services it depends on:
- *  1. the hosted backend's rules endpoint — proves the service is reachable and
- *     answering for this store id (public, no auth). The backend serves an empty
- *     ruleset for *any* well-formed store id, so this is a liveness check, not
- *     proof the store is registered there. As a side effect a successful check
- *     primes the cached ruleset (see {@see BackendClient::ping()}).
- *  2. the Ecwid catalog — proves the discovered public token authenticates
- *     against the discovered store id. A token issued for a *different* store is
- *     rejected by Ecwid's own store-scoping (401/403), so a stale store-id/token
- *     pairing surfaces here; there is no additional client-side cross-check.
+ * Confirms a connection works against the Ecwid catalog: the discovered public
+ * token must authenticate against the discovered store id. A token issued for a
+ * *different* store is rejected by Ecwid's own store-scoping (401/403), so a
+ * stale store-id/token pairing surfaces here; there is no additional client-side
+ * cross-check.
+ *
+ * On success it also refreshes the cached "is the paid app installed" flag from
+ * the hosted backend, so reports and app deep links work right after Connect
+ * instead of after the next hourly task. That lookup is best-effort: an
+ * unreachable backend never blocks the connection (the cached flag, if any, is
+ * left as it was and the hourly task retries).
  *
  * The verdict is one of the result constants so the caller (the settings screen)
  * can show a specific, actionable message rather than a bare pass/fail.
@@ -32,18 +33,11 @@ defined( 'ABSPATH' ) || exit;
 final class ConnectionVerifier {
 
 	/**
-	 * Result: both checks passed.
+	 * Result: the catalog accepted the store id and token.
 	 *
 	 * @var string
 	 */
 	public const OK = 'ok';
-
-	/**
-	 * Result: the backend could not be reached or did not answer with a ruleset.
-	 *
-	 * @var string
-	 */
-	public const BACKEND_UNREACHABLE = 'backend-unreachable';
 
 	/**
 	 * Result: the catalog rejected the public token.
@@ -85,17 +79,14 @@ final class ConnectionVerifier {
 	}
 
 	/**
-	 * Run both checks and return a single verdict.
+	 * Run the check and return a single verdict.
 	 *
 	 * @return string One of the result constants.
 	 */
 	public function verify(): string {
-		if ( ! $this->backend->ping() ) {
-			return self::BACKEND_UNREACHABLE;
-		}
-
 		switch ( $this->catalog->verify_credentials() ) {
 			case EcwidCatalogClient::AUTH_OK:
+				$this->backend->get_app_installed( true );
 				return self::OK;
 			case EcwidCatalogClient::AUTH_FAILED:
 				return self::AUTH_FAILED;

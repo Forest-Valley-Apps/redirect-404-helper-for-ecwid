@@ -43,6 +43,14 @@ final class RedirectStoreTest extends WpdbTestCase {
 		// lookup_config() read sees an empty active set.
 		$this->wpdb->shouldReceive( 'get_row' )->andReturn( null )->byDefault();
 		$this->wpdb->shouldReceive( 'get_results' )->andReturn( array() )->byDefault();
+
+		// Mirrors core: every character outside the allowed set is stripped.
+		\Brain\Monkey\Functions\when( 'wp_sanitize_redirect' )->alias(
+			static function ( $location ) {
+				return (string) preg_replace( '|[^a-z0-9-~+_.?#=&;,/:%!*\[\]()@]|i', '', (string) $location );
+			}
+		);
+
 		$this->wpdb->shouldReceive( 'insert' )
 			->andReturnUsing(
 				function ( $table, $data ) {
@@ -131,6 +139,9 @@ final class RedirectStoreTest extends WpdbTestCase {
 		$this->assertSame( RedirectStore::INVALID_DESTINATION, $store->add( '/a', '' ) );
 		// Protocol-relative sneaks an external host in as a "path".
 		$this->assertSame( RedirectStore::INVALID_DESTINATION, $store->add( '/a', '//evil.example/x' ) );
+		$this->assertSame( RedirectStore::INVALID_DESTINATION, $store->add( '/a', '/\\evil.example/x' ) );
+		// Becomes '//evil.example/x' once wp_sanitize_redirect() drops the '$'.
+		$this->assertSame( RedirectStore::INVALID_DESTINATION, $store->add( '/a', '/$/evil.example/x' ) );
 		// Source == destination after normalization is a redirect loop.
 		$this->assertSame( RedirectStore::INVALID_DESTINATION, $store->add( '/a', '/A/' ) );
 	}

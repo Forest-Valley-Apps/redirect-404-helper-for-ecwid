@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-30T22:22:44+00:00\n"
+"POT-Creation-Date: 2026-12-01T08:33:50+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: GNU xgettext (WordPress keywords) via scripts/make-pot.sh\n"
 "X-Domain: forest-valley-redirect-404-helper-for-ecwid\n"
@@ -158,7 +158,7 @@ msgstr ""
 
 #: src/Admin/LogPage.php:123 src/Admin/LogPage.php:208
 #: src/Admin/RedirectsPage.php:225 src/Admin/RedirectsPage.php:311
-#: src/Admin/SettingsPage.php:229 src/Collision/CollisionNotice.php:138
+#: src/Admin/SettingsPage.php:228 src/Collision/CollisionNotice.php:138
 #: src/Upsell/UpgradeCta.php:106
 msgid "You do not have permission to do this."
 msgstr ""
@@ -238,53 +238,53 @@ msgstr ""
 msgid "Rescan now"
 msgstr ""
 
-#. translators: %d: number of deleted products/categories still returning 404s.
-#: src/Admin/LogPage.php:505
+#. translators: %d: number of 404 URLs of deleted products or categories that have no redirect yet.
+#: src/Admin/LogPage.php:511
 #, php-format
-msgid "%d deleted product is still returning 404s"
-msgid_plural "%d deleted products are still returning 404s"
+msgid "%d URL of a deleted product or category is still returning a 404"
+msgid_plural "%d URLs of deleted products or categories are still returning 404s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/LogPage.php:512
+#: src/Admin/LogPage.php:518
 msgid "These are products or categories you deleted. You can redirect each URL here with a free 301, or let the Redirect & 404 Manager app (paid) redirect deleted items automatically — to the parent category or your homepage — as soon as they are removed."
 msgstr ""
 
-#: src/Admin/LogPage.php:515
+#: src/Admin/LogPage.php:521
 msgid "Automate deleted redirects (paid app)"
 msgstr ""
 
 #. translators: %d: number of 404s on Ecwid product/category URLs.
-#: src/Admin/LogPage.php:528
+#: src/Admin/LogPage.php:534
 #, php-format
 msgid "You have %d 404 on an Ecwid store URL"
 msgid_plural "You have %d 404s on Ecwid store URLs"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/LogPage.php:535
+#: src/Admin/LogPage.php:541
 msgid "Use \"Create redirect\" on each row to fix these URLs here with a free 301. The same products and categories can also be reached from links inside the embedded store, which load in the visitor's browser and never reach WordPress, so a WordPress redirect cannot catch those. The Redirect & 404 Manager app (paid) handles that in-store side."
 msgstr ""
 
-#: src/Admin/LogPage.php:538
+#: src/Admin/LogPage.php:544
 msgid "Open them in the app (paid)"
 msgstr ""
 
-#: src/Admin/LogPage.php:561
+#: src/Admin/LogPage.php:567
 msgid "Selected 404 entries deleted."
 msgstr ""
 
 #. translators: 1: entities checked this run, 2: entities still pending.
-#: src/Admin/LogPage.php:572
+#: src/Admin/LogPage.php:578
 #, php-format
 msgid "Catalog check complete: %1$d entities checked, %2$d still pending."
 msgstr ""
 
-#: src/Admin/LogPage.php:580
+#: src/Admin/LogPage.php:586
 msgid "Catalog check unavailable: connect your Ecwid store first (Settings)."
 msgstr ""
 
-#: src/Admin/LogPage.php:584
+#: src/Admin/LogPage.php:590
 msgid "Slug collision scan refreshed."
 msgstr ""
 
@@ -350,11 +350,11 @@ msgid "These redirects are added one at a time, by hand. The Redirect & 404 Mana
 msgstr ""
 
 #: src/Admin/RedirectsPage.php:292
-msgid "Bulk-map URLs in the app"
+msgid "Bulk-map URLs (paid app)"
 msgstr ""
 
 #: src/Admin/RedirectsPage.php:296
-msgid "Import a migration"
+msgid "Import a migration (paid app)"
 msgstr ""
 
 #: src/Admin/RedirectsPage.php:357
@@ -469,87 +469,87 @@ msgstr ""
 msgid "Last verified"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:313
-msgid "Your store is connected. While the paid Redirect & 404 Manager app is installed, your Ecwid 404s and WordPress redirect hits are sent to its dashboard. Use Refresh to re-verify the connection, or Disconnect to stop sending data."
-msgstr ""
-
-#: src/Admin/SettingsPage.php:315
+#: src/Admin/SettingsPage.php:307
 msgid "Open the dashboard (paid app)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:321
+#: src/Admin/SettingsPage.php:308 src/Upsell/AppButton.php:94
+msgid "Get the Redirect & 404 Manager app (paid)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:316
+msgid "Your store is connected. While the paid Redirect & 404 Manager app is installed, your Ecwid 404s and WordPress redirect hits are sent to its dashboard. Use Refresh to re-verify the connection, or Disconnect to stop sending data."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:324
 msgid "Your Ecwid store was detected. Connecting is optional: 404 logging, redirects, and CSV export work without it. It turns on catalog checks and, if you use the paid Redirect & 404 Manager app, its dashboard."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:327
+#: src/Admin/SettingsPage.php:330
 msgid "Clicking Connect sends data to two external services. Nothing is sent before you click it, and Disconnect stops it:"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:328
-msgid "The Redirect & 404 Manager service by Forest Valley receives your store ID for the connection, catalog, and app-status checks. Only while the paid app is installed, it also receives the path and referrer of 404s on Ecwid store URLs and the source path of your WordPress redirects when they fire."
+#: src/Admin/SettingsPage.php:331
+msgid "The Redirect & 404 Manager service by Forest Valley receives your store ID, to check whether the paid app is installed and to read your store's deletion history for catalog checks. Only while the paid app is installed, it also receives the path and referrer of 404s on Ecwid store URLs and the source path of your WordPress redirects when they fire."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:330
+#: src/Admin/SettingsPage.php:333
 msgid "The Ecwid API (Lightspeed) receives read-only lookups of the product and category IDs in your 404 log, using your store's public storefront token."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:342
+#: src/Admin/SettingsPage.php:345
 msgid "Install and activate the official Ecwid Shopping Cart plugin, then configure your store to connect."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:345
+#: src/Admin/SettingsPage.php:348
 msgid "The Ecwid plugin is active but no store is configured yet. Connect your Ecwid store in its settings first."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:348
+#: src/Admin/SettingsPage.php:351
 msgid "A store ID was found but no storefront token is available yet. Reconnect your store in the Ecwid plugin to issue one."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:368
+#: src/Admin/SettingsPage.php:371
 msgid "Terms of service"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:370
+#: src/Admin/SettingsPage.php:373
 msgid "Privacy policy"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:383
+#: src/Admin/SettingsPage.php:386
 msgid "Connect"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:387
+#: src/Admin/SettingsPage.php:390
 msgid "Refresh"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:388
+#: src/Admin/SettingsPage.php:391
 msgid "Disconnect"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:445
+#: src/Admin/SettingsPage.php:448
 msgid "Connected to your Ecwid store."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:447
+#: src/Admin/SettingsPage.php:450
 msgid "Connection re-verified."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:449
+#: src/Admin/SettingsPage.php:452
 msgid "Disconnected from your Ecwid store."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:451
+#: src/Admin/SettingsPage.php:454
 msgid "Your Ecwid store is not fully configured yet."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:453
-msgid "The redirect service could not be reached. Try again shortly."
-msgstr ""
-
-#: src/Admin/SettingsPage.php:455
+#: src/Admin/SettingsPage.php:456
 msgid "The Ecwid storefront token was rejected. Reconnect your store in the Ecwid plugin."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:457
+#: src/Admin/SettingsPage.php:458
 msgid "The Ecwid catalog could not be reached to confirm the connection. Try again shortly."
 msgstr ""
 
@@ -631,10 +631,6 @@ msgstr ""
 
 #: src/Upsell/AppButton.php:93
 msgid "Open in Redirect & 404 Manager"
-msgstr ""
-
-#: src/Upsell/AppButton.php:94
-msgid "Get the Redirect & 404 Manager app (paid)"
 msgstr ""
 
 #: src/Upsell/UpgradeCta.php:145

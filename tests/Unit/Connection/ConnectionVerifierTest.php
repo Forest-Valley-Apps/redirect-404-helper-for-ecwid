@@ -18,8 +18,8 @@ use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Exercises the combined backend-ping + catalog-auth verdict by routing the
- * mocked HTTP layer on URL.
+ * Exercises the catalog-auth verdict and the best-effort app-status refresh by
+ * routing the mocked HTTP layer on URL.
  */
 final class ConnectionVerifierTest extends TestCase {
 
@@ -28,11 +28,25 @@ final class ConnectionVerifierTest extends TestCase {
 	private const STORE_ID = 130416012;
 
 	/**
-	 * Response returned for the backend rules request.
+	 * Response returned for the backend app-status request.
 	 *
 	 * @var array<string,mixed>
 	 */
-	private array $rules_response;
+	private array $app_status_response;
+
+	/**
+	 * URLs requested through wp_remote_get(), in order.
+	 *
+	 * @var array<int,string>
+	 */
+	private array $requested = array();
+
+	/**
+	 * Values written through set_transient(), keyed by name.
+	 *
+	 * @var array<string,mixed>
+	 */
+	private array $stored = array();
 
 	/**
 	 * Response returned for the catalog ping request.
@@ -45,18 +59,19 @@ final class ConnectionVerifierTest extends TestCase {
 		parent::setUp();
 		Monkey\setUp();
 
-		// A valid (empty) ruleset and a passing catalog ping by default.
-		$this->rules_response   = array(
+		// The app is installed and the catalog accepts the token by default.
+		$this->app_status_response = array(
 			'code' => 200,
 			'body' => json_encode(
 				array(
-					'v'        => 2,
-					'exact'    => array(),
-					'wildcard' => array(),
+					'v'         => 1,
+					'installed' => true,
 				)
 			),
 		);
-		$this->catalog_response = array( 'code' => 200 );
+		$this->catalog_response    = array( 'code' => 200 );
+		$this->requested           = array();
+		$this->stored              = array();
 
 		Functions\when( 'untrailingslashit' )->alias(
 			static function ( $value ) {
@@ -74,12 +89,17 @@ final class ConnectionVerifierTest extends TestCase {
 			}
 		);
 		Functions\when( 'is_wp_error' )->justReturn( false );
-		// A successful backend ping primes the rules cache as a side effect.
-		Functions\when( 'set_transient' )->justReturn( true );
+		Functions\when( 'set_transient' )->alias(
+			function ( $key, $value ) {
+				$this->stored[ $key ] = $value;
+				return true;
+			}
+		);
 		Functions\when( 'wp_remote_get' )->alias(
 			function ( $url ) {
-				return false !== strpos( $url, '/api/storefront/rules/' )
-					? $this->rules_response
+				$this->requested[] = $url;
+				return false !== strpos( $url, '/api/storefront/app-status/' )
+					? $this->app_status_response
 					: $this->catalog_response;
 			}
 		);
@@ -92,33 +112,47 @@ final class ConnectionVerifierTest extends TestCase {
 
 	private function verifier(): ConnectionVerifier {
 		return new ConnectionVerifier(
-			new BackendClient( self::STORE_ID, BackendClient::STAGING_BASE_URL ),
+			new BackendClient( self::STORE_ID, 'https://backend.test' ),
 			new EcwidCatalogClient( self::STORE_ID, 'public_token' )
 		);
 	}
 
-	public function test_ok_when_store_resolves_and_token_authenticates(): void {
+	public function test_ok_refreshes_the_app_status_cache(): void {
 		$this->assertSame( ConnectionVerifier::OK, $this->verifier()->verify() );
+		$this->assertSame(
+			array( 'installed' => true ),
+			$this->stored[ 'fvrh404_app_status_' . self::STORE_ID ] ?? null
+		);
 	}
 
-	public function test_backend_unreachable_when_backend_does_not_answer(): void {
-		$this->rules_response = array(
-			'code' => 404,
-			'body' => 'not found',
+	public function test_ok_even_when_the_backend_does_not_answer(): void {
+		$this->app_status_response = array(
+			'code' => 503,
+			'body' => '',
 		);
 
-		$this->assertSame( ConnectionVerifier::BACKEND_UNREACHABLE, $this->verifier()->verify() );
+		// Best-effort: the connection stands and nothing is cached.
+		$this->assertSame( ConnectionVerifier::OK, $this->verifier()->verify() );
+		$this->assertSame( array(), $this->stored );
 	}
 
 	public function test_auth_failed_when_catalog_rejects_token(): void {
 		$this->catalog_response = array( 'code' => 401 );
 
 		$this->assertSame( ConnectionVerifier::AUTH_FAILED, $this->verifier()->verify() );
+		$this->assert_backend_not_contacted();
 	}
 
 	public function test_catalog_unreachable_on_unexpected_catalog_status(): void {
 		$this->catalog_response = array( 'code' => 500 );
 
 		$this->assertSame( ConnectionVerifier::CATALOG_UNREACHABLE, $this->verifier()->verify() );
+		$this->assert_backend_not_contacted();
+	}
+
+	private function assert_backend_not_contacted(): void {
+		foreach ( $this->requested as $url ) {
+			$this->assertStringNotContainsString( 'backend.test', $url );
+		}
 	}
 }
