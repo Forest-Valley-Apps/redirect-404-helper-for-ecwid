@@ -246,6 +246,13 @@ final class Redirector {
 	 * {@see RedirectStore::set_active()}) refuse these shapes; this backstop
 	 * covers rows that predate them.
 	 *
+	 * The walk counts every later hop that matches a rule, even though a rule
+	 * only fires when its source 404s. So a rule whose source has since become
+	 * a real page still counts here, and the redirect is refused (a plain 404)
+	 * where it would in fact have been safe. That over-blocking is intended:
+	 * it fails safe, only old rule sets can trigger it, and checking for real
+	 * content at every hop would add a lookup to every 404.
+	 *
 	 * @param string $path        The normalized (404) request path.
 	 * @param string $destination The resolved destination about to be served.
 	 * @param array  $matched     The match result that produced it.

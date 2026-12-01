@@ -242,6 +242,31 @@ final class RedirectStoreTest extends WpdbTestCase {
 		$this->assertSame( RedirectStore::INVALID_DESTINATION, ( new RedirectStore() )->add( '/a/*', '/b' ) );
 	}
 
+	public function test_add_rejects_a_multi_hop_cycle_back_through_a_new_wildcard(): void {
+		// /x → /y and /y → /b/foo are live; adding /b/* → /x closes the cycle
+		// /b/foo → /x → /y → /b/foo. The exact-string walk ends at /b/foo (no
+		// exact source), so only the matcher-based chain walk catches it.
+		$this->wpdb->shouldReceive( 'get_results' )
+			->once()
+			->andReturn(
+				array(
+					array(
+						'source'      => '/x',
+						'destination' => '/y',
+						'is_wildcard' => '0',
+					),
+					array(
+						'source'      => '/y',
+						'destination' => '/b/foo',
+						'is_wildcard' => '0',
+					),
+				)
+			);
+		$this->wpdb->shouldReceive( 'insert' )->never();
+
+		$this->assertSame( RedirectStore::INVALID_DESTINATION, ( new RedirectStore() )->add( '/b/*', '/x' ) );
+	}
+
 	public function test_add_allows_a_chain_into_a_different_rule(): void {
 		// /a → /b is live; adding /c → /a is a chain (/c → /a → /b), not a
 		// cycle — the parent only warns on chains, so the save must succeed.

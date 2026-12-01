@@ -79,6 +79,15 @@ final class RedirectStore {
 	private const MAX_FIELD = 2048;
 
 	/**
+	 * How many existing rules the save-time chain walk follows from a new
+	 * destination. Same bound as the Redirector's runtime guard, so a rule
+	 * this check accepts is one that guard will serve.
+	 *
+	 * @var int
+	 */
+	private const MAX_CHAIN_HOPS = 20;
+
+	/**
 	 * Path normalizer (shared with the front-end matcher).
 	 *
 	 * @var RuleMatcher
@@ -326,9 +335,11 @@ final class RedirectStore {
 	 * - self-scope chains: the destination falls back inside the rule's own
 	 *   source scope (`/docs/*` → `/docs/v2/*` ⇒ `/docs/v2/v2/…` unbounded;
 	 *   `/old/*` → `/old/landing` ⇒ self-301 when the landing itself 404s);
-	 * - one-hop cycles: an existing active rule sends the destination straight
-	 *   back to the new source (`/a` → `/b` exists, adding `/b` → `/a`), or
-	 *   back into the new rule's scope;
+	 * - matcher-walked cycles: following existing active rules from the
+	 *   destination (up to MAX_CHAIN_HOPS of them, wildcards included) leads
+	 *   back to the new source or into its scope (`/a` → `/b` exists, adding
+	 *   `/b` → `/a`; or `/x` → `/y`, `/y` → `/b/foo`, adding `/b/*` → `/x`),
+	 *   revisits a path, or is still going at the cap;
 	 * - transitive cycles spanning any number of rules (`/a` → `/b`, `/b` →
 	 *   `/c`, adding `/c` → `/a`), via {@see RedirectStore::chain_revisits()} —
 	 *   the full source→destination chain walk the parent's `detectLoop()` does.
@@ -382,26 +393,49 @@ final class RedirectStore {
 			return true;
 		}
 
-		$existing = $this->matcher->match_path( $probe, $this->matcher->build_lookup( $config ) );
-		if ( null === $existing || ! is_string( $existing['destination'] ) ) {
-			return false;
-		}
+		// Matcher-based chain walk through the existing active rules: does the
+		// new destination, followed hop by hop, come back to the new source or
+		// into its scope? The exact-string walk above cannot see a hop that
+		// lands inside a wildcard (`/x` → `/y`, `/y` → `/b/foo`, adding
+		// `/b/*` → `/x`), which the Redirector's runtime guard would refuse,
+		// leaving a saved rule that never fires. Bounded like that guard.
+		$active_lookup = $this->matcher->build_lookup( $config );
+		$current       = $probe;
+		$seen          = array();
 
-		// An existing rule's absolute URL on this site re-enters the matcher as
-		// its path, exactly like the new rule's destination above.
-		$existing_destination = $existing['destination'];
-		if ( '/' !== substr( $existing_destination, 0, 1 ) ) {
-			$existing_local = self::same_site_path( $existing_destination );
-			if ( null === $existing_local ) {
+		for ( $hop = 0; $hop < self::MAX_CHAIN_HOPS; $hop++ ) {
+			$existing = $this->matcher->match_path( $current, $active_lookup );
+			if ( null === $existing || ! is_string( $existing['destination'] ?? null ) ) {
 				return false;
 			}
-			$existing_destination = $existing_local;
+
+			// An existing rule's absolute URL on this site re-enters the matcher
+			// as its path, exactly like the new rule's destination above.
+			$existing_destination = $existing['destination'];
+			if ( '/' !== substr( $existing_destination, 0, 1 ) ) {
+				$existing_local = self::same_site_path( $existing_destination );
+				if ( null === $existing_local ) {
+					return false;
+				}
+				$existing_destination = $existing_local;
+			}
+
+			$resolved = $this->served_path( $existing_destination );
+			if ( $this->matcher->normalize_path( $resolved ) === $source
+				|| null !== $this->matcher->match_path( $resolved, $self_lookup ) ) {
+				return true;
+			}
+
+			$key = $this->matcher->normalize_path( $resolved );
+			if ( isset( $seen[ $key ] ) ) {
+				return true;
+			}
+			$seen[ $key ] = true;
+			$current      = $resolved;
 		}
 
-		$resolved = $this->served_path( $existing_destination );
-
-		return $this->matcher->normalize_path( $resolved ) === $source
-			|| null !== $this->matcher->match_path( $resolved, $self_lookup );
+		// Still redirecting after the cap: the runtime guard would refuse it.
+		return true;
 	}
 
 	/**
