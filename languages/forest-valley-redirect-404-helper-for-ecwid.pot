@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-01T08:33:50+00:00\n"
+"POT-Creation-Date: 2026-12-01T13:24:28+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: GNU xgettext (WordPress keywords) via scripts/make-pot.sh\n"
 "X-Domain: forest-valley-redirect-404-helper-for-ecwid\n"
@@ -157,13 +157,13 @@ msgid "Not in your Ecwid catalog. Install the Redirect & 404 Manager app (paid) 
 msgstr ""
 
 #: src/Admin/LogPage.php:123 src/Admin/LogPage.php:208
-#: src/Admin/RedirectsPage.php:225 src/Admin/RedirectsPage.php:311
+#: src/Admin/RedirectsPage.php:226 src/Admin/RedirectsPage.php:312
 #: src/Admin/SettingsPage.php:228 src/Collision/CollisionNotice.php:138
 #: src/Upsell/UpgradeCta.php:106
 msgid "You do not have permission to do this."
 msgstr ""
 
-#: src/Admin/LogPage.php:236 src/Admin/RedirectsPage.php:247
+#: src/Admin/LogPage.php:236 src/Admin/RedirectsPage.php:248
 #: src/Admin/SettingsPage.php:103 src/Admin/UpgradePage.php:88
 msgid "You do not have permission to access this page."
 msgstr ""
@@ -239,52 +239,52 @@ msgid "Rescan now"
 msgstr ""
 
 #. translators: %d: number of 404 URLs of deleted products or categories that have no redirect yet.
-#: src/Admin/LogPage.php:511
+#: src/Admin/LogPage.php:517
 #, php-format
 msgid "%d URL of a deleted product or category is still returning a 404"
 msgid_plural "%d URLs of deleted products or categories are still returning 404s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/LogPage.php:518
+#: src/Admin/LogPage.php:524
 msgid "These are products or categories you deleted. You can redirect each URL here with a free 301, or let the Redirect & 404 Manager app (paid) redirect deleted items automatically — to the parent category or your homepage — as soon as they are removed."
 msgstr ""
 
-#: src/Admin/LogPage.php:521
+#: src/Admin/LogPage.php:527
 msgid "Automate deleted redirects (paid app)"
 msgstr ""
 
 #. translators: %d: number of 404s on Ecwid product/category URLs.
-#: src/Admin/LogPage.php:534
+#: src/Admin/LogPage.php:540
 #, php-format
 msgid "You have %d 404 on an Ecwid store URL"
 msgid_plural "You have %d 404s on Ecwid store URLs"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/LogPage.php:541
+#: src/Admin/LogPage.php:547
 msgid "Use \"Create redirect\" on each row to fix these URLs here with a free 301. The same products and categories can also be reached from links inside the embedded store, which load in the visitor's browser and never reach WordPress, so a WordPress redirect cannot catch those. The Redirect & 404 Manager app (paid) handles that in-store side."
 msgstr ""
 
-#: src/Admin/LogPage.php:544
+#: src/Admin/LogPage.php:550
 msgid "Open them in the app (paid)"
 msgstr ""
 
-#: src/Admin/LogPage.php:567
+#: src/Admin/LogPage.php:573
 msgid "Selected 404 entries deleted."
 msgstr ""
 
 #. translators: 1: entities checked this run, 2: entities still pending.
-#: src/Admin/LogPage.php:578
+#: src/Admin/LogPage.php:584
 #, php-format
 msgid "Catalog check complete: %1$d entities checked, %2$d still pending."
 msgstr ""
 
-#: src/Admin/LogPage.php:586
+#: src/Admin/LogPage.php:592
 msgid "Catalog check unavailable: connect your Ecwid store first (Settings)."
 msgstr ""
 
-#: src/Admin/LogPage.php:590
+#: src/Admin/LogPage.php:596
 msgid "Slug collision scan refreshed."
 msgstr ""
 
@@ -293,7 +293,7 @@ msgid "Redirect & 404"
 msgstr ""
 
 #: src/Admin/Menu.php:125 src/Admin/Menu.php:126
-#: src/Admin/RedirectsPage.php:251
+#: src/Admin/RedirectsPage.php:252
 msgid "Redirects"
 msgstr ""
 
@@ -313,7 +313,7 @@ msgstr ""
 msgid "Source"
 msgstr ""
 
-#: src/Admin/RedirectListTable.php:65 src/Admin/RedirectsPage.php:389
+#: src/Admin/RedirectListTable.php:65 src/Admin/RedirectsPage.php:390
 msgid "Destination"
 msgstr ""
 
@@ -341,76 +341,80 @@ msgstr ""
 msgid "Disabled"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:288
+#: src/Admin/RedirectsPage.php:289
 msgid "Migrating a store, or fixing many URLs at once?"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:289
+#: src/Admin/RedirectsPage.php:290
 msgid "These redirects are added one at a time, by hand. The Redirect & 404 Manager app maps old URLs to new ones in bulk and imports a migration map from Shopify, WooCommerce, or BigCommerce — the same work, without the per-URL effort."
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:292
+#: src/Admin/RedirectsPage.php:293
 msgid "Bulk-map URLs (paid app)"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:296
+#: src/Admin/RedirectsPage.php:297
 msgid "Import a migration (paid app)"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:357
+#: src/Admin/RedirectsPage.php:358
 msgid "These are WordPress-site redirects."
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:358
+#: src/Admin/RedirectsPage.php:359
 msgid "Redirects inside your Ecwid storefront happen in the visitor's browser and never reach WordPress — manage those in the Redirect & 404 Manager app (paid)."
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:360
+#: src/Admin/RedirectsPage.php:361
 msgid "Open storefront redirects (paid app)"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:377 src/Admin/RedirectsPage.php:396
+#: src/Admin/RedirectsPage.php:378 src/Admin/RedirectsPage.php:397
 msgid "Add redirect"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:384
+#: src/Admin/RedirectsPage.php:385
 msgid "Source path"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:386
+#: src/Admin/RedirectsPage.php:387
 msgid "Wildcards: /old-blog/* forwards the matched part to a /new-blog/* destination; *-p123 matches any path ending in -p123."
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:391
+#: src/Admin/RedirectsPage.php:392
 msgid "A path on this site (/new-page) or a full URL (https://example.com/new-page)."
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:435
+#: src/Admin/RedirectsPage.php:436
 msgid "Redirect created. It will serve on the next request for the source URL."
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:437
+#: src/Admin/RedirectsPage.php:438
 msgid "The source must be a path on this site, like /old-page or /old-section/*."
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:439
+#: src/Admin/RedirectsPage.php:440
 msgid "The destination must be a path (/new-page) or a full http(s) URL, and must differ from the source."
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:441
+#: src/Admin/RedirectsPage.php:442
 msgid "A redirect for this source already exists."
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:443
+#: src/Admin/RedirectsPage.php:444
 msgid "Redirect deleted."
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:445
+#: src/Admin/RedirectsPage.php:446
 msgid "Redirect enabled."
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:447
+#: src/Admin/RedirectsPage.php:448
 msgid "Redirect disabled."
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:450
+msgid "The redirect was not enabled: together with your other active redirects, it would send visitors in a loop. Disable or delete the other redirect first."
 msgstr ""
 
 #: src/Admin/RowLayer.php:92

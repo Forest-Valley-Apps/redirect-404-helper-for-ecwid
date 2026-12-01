@@ -167,12 +167,26 @@ final class RedirectStore {
 	/**
 	 * Enable or disable a rule.
 	 *
+	 * Enabling a disabled rule re-runs the save-time loop check
+	 * ({@see self::creates_loop()}): the active set may have changed while the
+	 * rule was off, so a rule that was safe when created can close a cycle now
+	 * (`/a` → `/b` disabled, `/b` → `/a` added, then `/a` re-enabled).
+	 * Disabling a rule can never create a loop.
+	 *
 	 * @param int  $id     Rule id.
 	 * @param bool $active New state.
-	 * @return void
+	 * @return bool False when enabling was refused because it would loop.
 	 */
-	public function set_active( int $id, bool $active ): void {
+	public function set_active( int $id, bool $active ): bool {
 		global $wpdb;
+
+		if ( $active ) {
+			$row = $this->find_by_id( $id );
+			if ( null !== $row && 0 === (int) $row['active']
+				&& $this->creates_loop( (string) $row['source'], (string) $row['destination'] ) ) {
+				return false;
+			}
+		}
 
 		$wpdb->update(
 			Schema::redirects_table(),
@@ -181,6 +195,31 @@ final class RedirectStore {
 			array( '%d' ),
 			array( '%d' )
 		);
+
+		return true;
+	}
+
+	/**
+	 * Look a rule up by id.
+	 *
+	 * @param int $id Rule id.
+	 * @return array<string,mixed>|null The row's source, destination and active flag, or null.
+	 */
+	private function find_by_id( int $id ): ?array {
+		global $wpdb;
+
+		$table = Schema::redirects_table();
+
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from Schema::redirects_table().
+				"SELECT source, destination, active FROM {$table} WHERE id = %d",
+				$id
+			),
+			ARRAY_A
+		);
+
+		return is_array( $row ) ? $row : null;
 	}
 
 	/**

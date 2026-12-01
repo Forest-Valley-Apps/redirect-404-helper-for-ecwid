@@ -302,7 +302,75 @@ final class RedirectStoreTest extends WpdbTestCase {
 				array( '%d' )
 			);
 
-		( new RedirectStore() )->set_active( 5, false );
+		$this->assertTrue( ( new RedirectStore() )->set_active( 5, false ) );
+	}
+
+	public function test_enabling_a_rule_that_would_close_a_cycle_is_refused(): void {
+		// /a → /b was disabled, then /b → /a was added (valid while /a was
+		// off). Turning /a back on would 301 visitors back and forth.
+		$this->wpdb->shouldReceive( 'get_row' )
+			->once()
+			->andReturn(
+				array(
+					'source'      => '/a',
+					'destination' => '/b',
+					'active'      => '0',
+				)
+			);
+		$this->wpdb->shouldReceive( 'get_results' )
+			->once()
+			->andReturn(
+				array(
+					array(
+						'source'      => '/b',
+						'destination' => '/a',
+						'is_wildcard' => '0',
+					),
+				)
+			);
+		$this->wpdb->shouldReceive( 'update' )->never();
+
+		$this->assertFalse( ( new RedirectStore() )->set_active( 5, true ) );
+		$this->assertSame( 5, $this->prepared[0]['args'][0] );
+	}
+
+	public function test_enabling_a_rule_without_a_cycle_updates_the_flag(): void {
+		$this->wpdb->shouldReceive( 'get_row' )
+			->once()
+			->andReturn(
+				array(
+					'source'      => '/a',
+					'destination' => '/b',
+					'active'      => '0',
+				)
+			);
+		$this->wpdb->shouldReceive( 'update' )
+			->once()
+			->with(
+				'wp_fvrh404_redirects',
+				array( 'active' => 1 ),
+				array( 'id' => 5 ),
+				array( '%d' ),
+				array( '%d' )
+			);
+
+		$this->assertTrue( ( new RedirectStore() )->set_active( 5, true ) );
+	}
+
+	public function test_enabling_an_already_active_rule_skips_the_loop_check(): void {
+		$this->wpdb->shouldReceive( 'get_row' )
+			->once()
+			->andReturn(
+				array(
+					'source'      => '/a',
+					'destination' => '/b',
+					'active'      => '1',
+				)
+			);
+		$this->wpdb->shouldReceive( 'get_results' )->never();
+		$this->wpdb->shouldReceive( 'update' )->once();
+
+		$this->assertTrue( ( new RedirectStore() )->set_active( 5, true ) );
 	}
 
 	public function test_record_hit_bumps_count_keyed_by_source_hash(): void {

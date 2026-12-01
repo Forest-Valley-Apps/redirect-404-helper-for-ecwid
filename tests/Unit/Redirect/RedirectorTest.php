@@ -419,6 +419,92 @@ final class RedirectorTest extends WpdbTestCase {
 		}
 	}
 
+	public function test_two_rule_cycle_is_not_served(): void {
+		Functions\when( 'is_404' )->justReturn( true );
+		$_SERVER['REQUEST_URI'] = '/a';
+
+		// /a → /b and /b → /a are both active (rows that predate the save-
+		// and enable-time checks). Serving /a → /b would bounce the browser
+		// between the two until it gives up.
+		$this->with_rules(
+			array(
+				array(
+					'source'      => '/a',
+					'destination' => '/b',
+					'is_wildcard' => '0',
+				),
+				array(
+					'source'      => '/b',
+					'destination' => '/a',
+					'is_wildcard' => '0',
+				),
+			)
+		);
+
+		Functions\expect( 'wp_redirect' )->never();
+
+		$this->redirector()->maybe_redirect();
+
+		$this->assertCount( 0, $this->prepared );
+	}
+
+	public function test_three_rule_cycle_through_an_absolute_same_site_url_is_not_served(): void {
+		Functions\when( 'is_404' )->justReturn( true );
+		$_SERVER['REQUEST_URI'] = '/a';
+
+		// /a → /b → https://shop.test/c → /a: the absolute URL on this site
+		// re-enters the matcher as its path, so the walk must follow it.
+		$this->with_rules(
+			array(
+				array(
+					'source'      => '/a',
+					'destination' => '/b',
+					'is_wildcard' => '0',
+				),
+				array(
+					'source'      => '/b',
+					'destination' => 'https://shop.test/c',
+					'is_wildcard' => '0',
+				),
+				array(
+					'source'      => '/c',
+					'destination' => '/a',
+					'is_wildcard' => '0',
+				),
+			)
+		);
+
+		Functions\expect( 'wp_redirect' )->never();
+
+		$this->redirector()->maybe_redirect();
+
+		$this->assertCount( 0, $this->prepared );
+	}
+
+	public function test_chain_longer_than_a_browser_follows_is_not_served(): void {
+		Functions\when( 'is_404' )->justReturn( true );
+		$_SERVER['REQUEST_URI'] = '/p0';
+
+		// /p0 → /p1 → … → /p22: no path repeats, but browsers give up after
+		// 20 redirects, so the walk treats a chain that outlasts its cap (the
+		// shape an endlessly growing wildcard chain also takes) as a loop.
+		$rules = array();
+		for ( $i = 0; $i <= 21; $i++ ) {
+			$rules[] = array(
+				'source'      => '/p' . $i,
+				'destination' => '/p' . ( $i + 1 ),
+				'is_wildcard' => '0',
+			);
+		}
+		$this->with_rules( $rules );
+
+		Functions\expect( 'wp_redirect' )->never();
+
+		$this->redirector()->maybe_redirect();
+
+		$this->assertCount( 0, $this->prepared );
+	}
+
 	public function test_absolute_destination_keeps_its_scheme_slashes(): void {
 		Functions\when( 'is_404' )->justReturn( true );
 		$_SERVER['REQUEST_URI'] = '/moved';

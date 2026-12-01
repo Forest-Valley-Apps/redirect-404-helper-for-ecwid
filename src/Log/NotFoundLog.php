@@ -30,16 +30,12 @@ defined( 'ABSPATH' ) || exit;
  *
  * Direct queries against our own custom table are the point of this class, so
  * the WordPress.DB direct-query/caching sniffs are disabled file-wide. The
- * prepared-SQL sniffs are disabled file-wide too: every query interpolates the
- * table name from Schema::log_table() (a trusted constant, never user input)
- * and builds its %-placeholders alongside their args, which the sniffs cannot
- * see through.
+ * prepared-SQL sniffs stay on: each query that interpolates the table name
+ * from Schema::log_table() (a trusted constant, never user input) carries its
+ * own line-level ignore with the reason.
  *
  * phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery
  * phpcs:disable WordPress.DB.DirectDatabaseQuery.NoCaching
- * phpcs:disable WordPress.DB.PreparedSQL.NotPrepared
- * phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
- * phpcs:disable WordPress.DB.PreparedSQLPlaceholders
  */
 final class NotFoundLog {
 
@@ -325,13 +321,16 @@ final class NotFoundLog {
 
 		$table = Schema::log_table();
 
-		$rows = $wpdb->get_results(
-			$wpdb->prepare(
-				"SELECT classification, entity_id FROM {$table}
+		$sql = "SELECT classification, entity_id FROM {$table}
 				" . self::NEEDS_VERDICT_WHERE . "
 				GROUP BY classification, entity_id
 				ORDER BY MAX(verdict = '') DESC, MIN(verdict_checked_at) ASC
-				LIMIT %d",
+				LIMIT %d";
+
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- table from Schema::log_table() plus the NEEDS_VERDICT_WHERE constant; every value is a placeholder.
+				$sql,
 				UrlClassifier::TYPE_PRODUCT,
 				UrlClassifier::TYPE_CATEGORY,
 				$stale_before,
@@ -366,10 +365,13 @@ final class NotFoundLog {
 
 		$table = Schema::log_table();
 
+		$sql = "SELECT COUNT(DISTINCT classification, entity_id) FROM {$table}
+				" . self::NEEDS_VERDICT_WHERE;
+
 		return (int) $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT COUNT(DISTINCT classification, entity_id) FROM {$table}
-				" . self::NEEDS_VERDICT_WHERE,
+				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- table from Schema::log_table() plus the NEEDS_VERDICT_WHERE constant; every value is a placeholder.
+				$sql,
 				UrlClassifier::TYPE_PRODUCT,
 				UrlClassifier::TYPE_CATEGORY,
 				$stale_before

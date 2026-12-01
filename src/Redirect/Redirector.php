@@ -44,6 +44,18 @@ defined( 'ABSPATH' ) || exit;
 final class Redirector {
 
 	/**
+	 * How many further rules the runtime loop check follows from a destination.
+	 *
+	 * Browsers give up after 20 redirects (Chrome, Firefox), so a chain still
+	 * going after this many hops fails for the visitor anyway: it is treated as
+	 * a loop. That also catches wildcard chains that never revisit a path but
+	 * grow without end (`/a/*` → `/b/a/*`, `/b/*` → `/a/b/*`).
+	 *
+	 * @var int
+	 */
+	private const MAX_CHAIN_HOPS = 20;
+
+	/**
 	 * Rule repository.
 	 *
 	 * @var RedirectStore
@@ -115,33 +127,13 @@ final class Redirector {
 
 		$lookup = $this->matcher->build_lookup( $this->store->lookup_config() );
 		$match  = $this->matcher->match_path( $path, $lookup );
-		if ( null === $match || ! is_string( $match['destination'] ) || '' === $match['destination'] ) {
+		if ( null === $match ) {
 			return;
 		}
 
-		// The matcher port faithfully reproduces the parent's `/prefix/*`
-		// doubled-slash substitution quirk (pinned in RuleMatcherTest). These
-		// rules are our own, not the parent's, and a `//` in a destination
-		// path is never what the merchant meant — collapse it. The lookbehind
-		// spares the scheme's `://` in absolute destinations.
-		$destination = (string) preg_replace( '#(?<!:)//+#', '/', $match['destination'] );
-
-		// A wildcard rule matches its prefix anywhere in the path (ported
-		// parity), and the matcher hands the part before it back as
-		// `base_path` — the embedded-store mount. Re-prepend it to
-		// site-relative destinations exactly like the parent's
-		// `executeRedirect()` (redirect.js), so `/old-category/*` →
-		// `/new-category/*` sends `/shop/old-category/widget` to
-		// `/shop/new-category/widget`, not to a bare `/new-category/widget`.
-		// Only a real mount prefix (`/shop`) is re-prepended. The matcher can
-		// also hand back a `#!` base_path when a hash route matches a clean
-		// wildcard — unreachable from a server request (which never carries a
-		// fragment), but guarded so a Location header can never start with `#!`.
-		$base_path = (string) ( $match['base_path'] ?? '' );
-		// A destination starting with `/` is always site-relative (saved
-		// absolute URLs start with their scheme); a `://` later in it is text.
-		if ( '/' === substr( $base_path, 0, 1 ) && '/' === substr( $destination, 0, 1 ) ) {
-			$destination = $base_path . $destination;
+		$destination = $this->resolve_destination( $match );
+		if ( null === $destination ) {
+			return;
 		}
 
 		// Both the re-prepended base_path and a wildcard's `*` suffix come from
@@ -241,12 +233,18 @@ final class Redirector {
 	/**
 	 * Whether serving this destination would (start to) loop.
 	 *
-	 * Two checks: the destination resolves to the very path being requested
-	 * (`/old/*` → `/old/landing` requested as `/old/landing`), or it lands
-	 * back inside the scope of the rule that just matched (`/docs/*` →
-	 * `/docs/v2/*` ⇒ `/docs/v2/v2/…` unbounded). Chains into a *different*
-	 * rule are left alone — the browser follows them hop by hop, and the
-	 * save-time validation already refuses one-hop cycles.
+	 * Three checks: the destination resolves to the very path being requested
+	 * (`/old/*` → `/old/landing` requested as `/old/landing`); it lands back
+	 * inside the scope of the rule that just matched (`/docs/*` → `/docs/v2/*`
+	 * ⇒ `/docs/v2/v2/…` unbounded); or following the chain through other
+	 * active rules, up to {@see self::MAX_CHAIN_HOPS} of them, comes back to a
+	 * path already on it (`/a` → `/b`, `/b` → `/a`) or is still going when
+	 * the cap runs out. A chain that ends, or leaves this site, is served: the
+	 * browser follows it hop by hop.
+	 *
+	 * Save-time and enable-time validation ({@see RedirectStore::add()},
+	 * {@see RedirectStore::set_active()}) refuse these shapes; this backstop
+	 * covers rows that predate them.
 	 *
 	 * @param string $path        The normalized (404) request path.
 	 * @param string $destination The resolved destination about to be served.
@@ -255,22 +253,106 @@ final class Redirector {
 	 * @return bool
 	 */
 	private function loops( string $path, string $destination, array $matched, array $lookup ): bool {
-		if ( '/' !== substr( $destination, 0, 1 ) ) {
-			// An absolute URL on this same site re-enters this matcher like its
-			// path does; any other host cannot.
-			$local = RedirectStore::same_site_path( $destination );
-			if ( null === $local ) {
-				return false;
-			}
-			$destination = $local;
+		$local = $this->local_path( $destination );
+		if ( null === $local ) {
+			return false;
 		}
 
-		if ( $this->matcher->normalize_path( $destination ) === $path ) {
+		if ( $local === $path ) {
 			return true;
 		}
 
-		$re_match = $this->matcher->match_path( $destination, $lookup );
+		$next = $this->matcher->match_path( $local, $lookup );
+		if ( null === $next ) {
+			return false;
+		}
+		if ( ( $next['source'] ?? null ) === ( $matched['source'] ?? null ) ) {
+			return true;
+		}
 
-		return null !== $re_match && ( $re_match['source'] ?? null ) === ( $matched['source'] ?? null );
+		$seen = array(
+			$path  => true,
+			$local => true,
+		);
+
+		for ( $hop = 0; $hop < self::MAX_CHAIN_HOPS; $hop++ ) {
+			$hop_destination = $this->resolve_destination( $next );
+			$hop_local       = null === $hop_destination ? null : $this->local_path( $hop_destination );
+			if ( null === $hop_local ) {
+				return false;
+			}
+			if ( isset( $seen[ $hop_local ] ) ) {
+				return true;
+			}
+			$seen[ $hop_local ] = true;
+
+			$next = $this->matcher->match_path( $hop_local, $lookup );
+			if ( null === $next ) {
+				return false;
+			}
+		}
+
+		// Still redirecting after MAX_CHAIN_HOPS: the browser would give up first.
+		return true;
+	}
+
+	/**
+	 * The normalized path a destination re-enters this site as, or null when it
+	 * points at another host.
+	 *
+	 * @param string $destination A resolved destination.
+	 * @return string|null
+	 */
+	private function local_path( string $destination ): ?string {
+		if ( '/' !== substr( $destination, 0, 1 ) ) {
+			// An absolute URL on this same site re-enters this matcher like its
+			// path does; any other host cannot.
+			$destination = RedirectStore::same_site_path( $destination );
+			if ( null === $destination ) {
+				return null;
+			}
+		}
+
+		return $this->matcher->normalize_path( $destination );
+	}
+
+	/**
+	 * The destination a match would be served as: the doubled slash collapsed
+	 * and, for a wildcard matched under a mount prefix, that prefix re-applied.
+	 *
+	 * @param array $match A match result from {@see RuleMatcher::match_path()}.
+	 * @return string|null The destination, or null when the rule has none.
+	 */
+	private function resolve_destination( array $match ): ?string {
+		if ( ! isset( $match['destination'] ) || ! is_string( $match['destination'] ) || '' === $match['destination'] ) {
+			return null;
+		}
+
+		// The matcher port faithfully reproduces the parent's `/prefix/*`
+		// doubled-slash substitution quirk (pinned in RuleMatcherTest). These
+		// rules are our own, not the parent's, and a `//` in a destination
+		// path is never what the merchant meant — collapse it. The lookbehind
+		// spares the scheme's `://` in absolute destinations.
+		$destination = (string) preg_replace( '#(?<!:)//+#', '/', $match['destination'] );
+
+		// A wildcard rule matches its prefix anywhere in the path (ported
+		// parity), and the matcher hands the part before it back as
+		// `base_path` — the embedded-store mount. Re-prepend it to
+		// site-relative destinations exactly like the parent's
+		// `executeRedirect()` (redirect.js), so `/old-category/*` →
+		// `/new-category/*` sends `/shop/old-category/widget` to
+		// `/shop/new-category/widget`, not to a bare `/new-category/widget`.
+		// Only a real mount prefix (`/shop`) is re-prepended. The matcher can
+		// also hand back a `#!` base_path when a hash route matches a clean
+		// wildcard — unreachable from a server request (which never carries a
+		// fragment), but guarded so a Location header can never start with `#!`.
+		$base_path = (string) ( $match['base_path'] ?? '' );
+		// A destination starting with `/` is always site-relative (saved
+		// absolute URLs start with their scheme); a `://` later in it is text.
+		if ( '/' === substr( $base_path, 0, 1 ) && '/' === substr( $destination, 0, 1 ) ) {
+			$destination = $base_path . $destination;
+		}
+
+		return $destination;
 	}
 }

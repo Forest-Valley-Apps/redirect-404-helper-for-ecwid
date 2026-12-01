@@ -182,11 +182,12 @@ final class RedirectsPage {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- request verified above.
 		$state = isset( $_GET['state'] ) && '1' === sanitize_key( wp_unslash( $_GET['state'] ) );
 
-		if ( $id > 0 ) {
-			$this->store->set_active( $id, $state );
+		$notice = $state ? 'enabled' : 'disabled';
+		if ( $id > 0 && ! $this->store->set_active( $id, $state ) ) {
+			$notice = 'enable-loop';
 		}
 
-		$this->redirect_back( $state ? 'enabled' : 'disabled' );
+		$this->redirect_back( $notice );
 	}
 
 	/**
@@ -445,6 +446,8 @@ final class RedirectsPage {
 				return array( 'success', __( 'Redirect enabled.', 'forest-valley-redirect-404-helper-for-ecwid' ) );
 			case 'disabled':
 				return array( 'success', __( 'Redirect disabled.', 'forest-valley-redirect-404-helper-for-ecwid' ) );
+			case 'enable-loop':
+				return array( 'error', __( 'The redirect was not enabled: together with your other active redirects, it would send visitors in a loop. Disable or delete the other redirect first.', 'forest-valley-redirect-404-helper-for-ecwid' ) );
 			default:
 				return array( '', '' );
 		}
